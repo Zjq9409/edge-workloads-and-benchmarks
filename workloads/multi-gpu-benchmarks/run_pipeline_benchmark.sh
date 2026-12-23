@@ -526,7 +526,7 @@ if [[ "${USE_INT8}" == true ]]; then
 else
     PRECISION="fp32"
 fi
-RESULTS_DIR="./benchmark_results_${NUM_STREAMS}streams_${NUM_PROCESSES}proc_bs${BATCH_SIZE}_${PRECISION}_${TIMESTAMP}"
+RESULTS_DIR="${RESULTS_DIR_OVERRIDE:-./benchmark_results_${NUM_STREAMS}streams_${NUM_PROCESSES}proc_bs${BATCH_SIZE}_${PRECISION}_${TIMESTAMP}}"
 mkdir -p "${RESULTS_DIR}"
 
 LOG_FILE="${RESULTS_DIR}/benchmark.log"
@@ -536,8 +536,10 @@ MONITOR_CSV="${RESULTS_DIR}/gpu_monitor.csv"
 # GPU monitor script path
 GPU_MONITOR_SCRIPT="$(cd "$(dirname "$0")" && pwd)/gpu_monitor.sh"
 
-# Clean up any existing benchmark containers before starting
-cleanup_existing_benchmark_containers
+# Concurrent multi-GPU runs set SKIP_CONTAINER_CLEANUP=1 so they do not remove each other's containers
+if [[ "${SKIP_CONTAINER_CLEANUP:-0}" != "1" ]]; then
+    cleanup_existing_benchmark_containers
+fi
 echo ""
 
 # Ensure MQTT broker is running if AI is enabled
@@ -622,19 +624,20 @@ docker run -d \
 
 echo -e "${YELLOW}[INFO]${NC} Container created successfully"
 
-# Install the staged NEO / UMD build (26.35.39782) inside the container only
-NEO_DRIVER_DIR="$(cd "$(dirname "$0")" && pwd)/ci-neo-master-039782"
+# Optionally install a newer NEO / UMD build (*.deb files in NEO_DRIVER_DIR) inside the container only
+NEO_DRIVER_DIR="${NEO_DRIVER_DIR:-}"
+if [[ -n "${NEO_DRIVER_DIR}" ]]; then
 if [[ ! -d "${NEO_DRIVER_DIR}" ]] || ! compgen -G "${NEO_DRIVER_DIR}/*.deb" >/dev/null; then
     echo -e "${RED}[ERROR]${NC} NEO driver packages not found in ${NEO_DRIVER_DIR}"
     exit 1
 fi
 
-echo -e "${YELLOW}[INFO]${NC} Copying NEO build 26.35.39782 into container..."
-docker cp "${NEO_DRIVER_DIR}" "${CONTAINER_NAME}:/tmp/neo_39782" >/dev/null
+echo -e "${YELLOW}[INFO]${NC} Copying NEO build into container..."
+docker cp "${NEO_DRIVER_DIR}" "${CONTAINER_NAME}:/tmp/neo_driver" >/dev/null
 
 echo -e "${YELLOW}[INFO]${NC} Installing NEO / UMD packages in container (dbgsym excluded)..."
 if ! docker exec "${CONTAINER_NAME}" bash -c '
-    cd /tmp/neo_39782 || exit 1
+    cd /tmp/neo_driver || exit 1
     packages=()
     for package in *.deb; do
         [[ -f "${package}" && "${package}" != *dbgsym* ]] && packages+=("${package}")
@@ -668,6 +671,7 @@ if [[ -n "${CLINFO_DRIVER}" ]]; then
     echo -e "${GREEN}[INFO]${NC} Active OpenCL driver version: ${CLINFO_DRIVER}"
 else
     echo -e "${YELLOW}[WARNING]${NC} clinfo unavailable in container, skipping runtime driver verification"
+fi
 fi
 
 # Copy add_data.py if it exists and AI is enabled

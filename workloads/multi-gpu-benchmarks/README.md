@@ -264,7 +264,17 @@ The card number for each render node can differ per system; check `ls /sys/class
 ./run_multi_gpu_decode.sh -m bears_1080.h265 -n 8 -i 120
 ```
 
-Options: `-m` media file under `collateral/media/<codec>/`, `-n` streams per GPU, `-i` duration in seconds, `-k` keep the containers afterwards. Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/`.
+Options: `-G` number of GPUs to use (default: all detected), `-m` media file under `collateral/media/<codec>/`, `-n` streams per GPU, `-i` duration in seconds, `-k` keep the containers afterwards. Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/`.
+
+## Multi-GPU Pipeline Benchmark
+
+`run_multi_gpu_pipeline.sh` runs `run_pipeline_benchmark.sh` on every detected GPU concurrently (`-d GPU.0`, `-d GPU.1`, ...) and reports per-GPU and total throughput. Use `-G <num_gpus>` to limit the number of GPUs (default: all detected). All other options are passed through; do not pass `-d` or `-g`.
+
+```bash
+./run_multi_gpu_pipeline.sh -G 2 -n 32 -P 4 -b 16 -a -int8 -i 120
+```
+
+Results are written to `multi_gpu_results_<timestamp>/` (`gpuN/`, `gpuN.log`, `summary.csv`). To install a newer NEO driver build inside the benchmark containers, set `NEO_DRIVER_DIR` to a directory of `.deb` files.
 
 ## Decode Benchmark on a Specific GPU
 

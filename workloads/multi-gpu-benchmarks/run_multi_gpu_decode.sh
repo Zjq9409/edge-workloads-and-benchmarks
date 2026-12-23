@@ -14,11 +14,13 @@ MEDIA="bears_1080.h265"
 STREAMS=8
 DURATION=60
 KEEP=false
+NUM_GPUS=""
 
 usage() {
     cat <<USAGE
-Usage: $0 [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
+Usage: $0 [-G <num_gpus>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
 
+  -G  Number of GPUs to use (default: all detected)
   -m  Media file under collateral/media/<codec>/ (default: ${MEDIA})
   -n  Decode streams per GPU (default: ${STREAMS})
   -i  Duration in seconds (default: ${DURATION})
@@ -26,8 +28,9 @@ Usage: $0 [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
 USAGE
 }
 
-while getopts "m:n:i:kh" opt; do
+while getopts "G:m:n:i:kh" opt; do
     case "${opt}" in
+        G) NUM_GPUS="${OPTARG}" ;;
         m) MEDIA="${OPTARG}" ;;
         n) STREAMS="${OPTARG}" ;;
         i) DURATION="${OPTARG}" ;;
@@ -48,8 +51,13 @@ MEDIA_PATH="${REPO_ROOT}/collateral/media/${CODEC_DIR}/${MEDIA}"
 [[ -f "${MEDIA_PATH}" ]] || { echo "[ERROR] Media file not found: ${MEDIA_PATH}"; exit 1; }
 CONTAINER_MEDIA="/home/dlstreamer/work/collateral/media/${CODEC_DIR}/${MEDIA}"
 
-NUM_GPUS=$(ls /dev/dri/renderD* 2>/dev/null | wc -l)
-(( NUM_GPUS > 0 )) || { echo "[ERROR] No GPU render nodes found"; exit 1; }
+AVAILABLE_GPUS=$(ls /dev/dri/renderD* 2>/dev/null | wc -l)
+(( AVAILABLE_GPUS > 0 )) || { echo "[ERROR] No GPU render nodes found"; exit 1; }
+NUM_GPUS="${NUM_GPUS:-${AVAILABLE_GPUS}}"
+if ! [[ "${NUM_GPUS}" =~ ^[1-9][0-9]*$ ]] || (( NUM_GPUS > AVAILABLE_GPUS )); then
+    echo "[ERROR] -G must be 1-${AVAILABLE_GPUS}"
+    exit 1
+fi
 
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 RESULTS_DIR="${REPO_ROOT}/collateral/results/multi-gpu-benchmarks/decode_${TIMESTAMP}"
@@ -60,7 +68,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "[ Info ] GPUs detected: ${NUM_GPUS}"
+echo "[ Info ] GPUs: ${NUM_GPUS} of ${AVAILABLE_GPUS} detected"
 "${BASEDIR}/start_gpu_containers.sh" -n "${NUM_GPUS}" -p "${PREFIX}" -m "${REPO_ROOT}"
 
 PIPELINE=""
