@@ -10,13 +10,13 @@ set -e
 
 
 # 完整 Pipeline - FP32 模型（32路流）
-#./run_pipeline_benchmark.sh -n 32 -P 4 -d GPU.0 -b 32 -i 120
+#./run_pipeline_benchmark.sh -n 32 -P 4 -d GPU.0 -b 4 -i 120
 
 # 完整 Pipeline - INT8 模型（48路流，更高性能）
-#./run_pipeline_benchmark.sh -n 48 -P 6 -d GPU.0 -b 32 -i 120 -int8
+#./run_pipeline_benchmark.sh -n 48 -P 6 -d GPU.0 -b 4 -i 120 -int8
 
 # Auto-tune 找最大流数
-#./run_pipeline_benchmark.sh -n 40 -d GPU.0 -b 32 -T
+#./run_pipeline_benchmark.sh -n 40 -d GPU.0 -b 4 -T
 
 # Configuration
 # Auto-detect Ubuntu version and select appropriate Docker image
@@ -165,10 +165,10 @@ Common options:
   -h                 Show this help message
 
 Examples:
-  ./run_pipeline_benchmark.sh -n 32 -P 4 -d GPU.0 -b 32 -a -i 120
-  ./run_pipeline_benchmark.sh -n 48 -P 6 -d GPU.0 -b 32 -a -int8 -i 120
-  ./run_pipeline_benchmark.sh -n 40 -d GPU.0 -b 32 -a -T
-  ./run_pipeline_benchmark.sh -n 32 -P-sweep "1,2,4,8" -d GPU.0 -b 32 -a -i 120
+  ./run_pipeline_benchmark.sh -n 32 -P 4 -d GPU.0 -b 4 -a -i 120
+  ./run_pipeline_benchmark.sh -n 48 -P 6 -d GPU.0 -b 4 -a -int8 -i 120
+  ./run_pipeline_benchmark.sh -n 40 -d GPU.0 -b 4 -a -T
+  ./run_pipeline_benchmark.sh -n 32 -P-sweep "1,2,4,8" -d GPU.0 -b 4 -a -i 120
 
 For detailed documentation, see: README.md
 

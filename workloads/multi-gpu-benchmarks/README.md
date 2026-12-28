@@ -34,10 +34,10 @@ Supports multi-process execution for high-density testing and automatic tuning t
 ./run_pipeline_benchmark.sh -n 32 -P 4 -d GPU.0 -b 16 -a 
 
 # AI pipeline with INT8 model (higher performance)
-./run_pipeline_benchmark.sh -n 48 -P 6 -d GPU.0 -b 32 -a -int8 
+./run_pipeline_benchmark.sh -n 48 -P 6 -d GPU.0 -b 4 -a -int8 
 
 # Auto-tune mode (find maximum streams)
-./run_pipeline_benchmark.sh -n 40 -d GPU.0 -b 32 -a -T
+./run_pipeline_benchmark.sh -n 40 -d GPU.0 -b 4 -a -T
 ```
 
 ## Usage
@@ -67,10 +67,10 @@ For quick reference, these are the most frequently used options:
 
 ### AI Pipeline - FP32 Model
 
-Full pipeline with FP32 YOLO model (32 streams, batch size 32):
+Full pipeline with FP32 YOLO model (32 streams, batch size 4):
 
 ```bash
-./run_pipeline_benchmark.sh -n 32 -P 4 -d GPU.0 -b 32 -a -i 120
+./run_pipeline_benchmark.sh -n 32 -P 4 -d GPU.0 -b 4 -a -i 120
 ```
 
 ### AI Pipeline - INT8 Model (High Performance)
@@ -78,7 +78,7 @@ Full pipeline with FP32 YOLO model (32 streams, batch size 32):
 INT8 quantized model for better throughput (48 streams):
 
 ```bash
-./run_pipeline_benchmark.sh -n 48 -P 6 -d GPU.0 -b 32 -a -int8 -i 120
+./run_pipeline_benchmark.sh -n 48 -P 6 -d GPU.0 -b 4 -a -int8 -i 120
 ```
 
 ### Auto-Tune Mode
@@ -87,13 +87,13 @@ Automatically find maximum stream count:
 
 ```bash
 # FP32 model
-./run_pipeline_benchmark.sh -n 40 -d GPU.0 -b 32 -a -T
+./run_pipeline_benchmark.sh -n 40 -d GPU.0 -b 4 -a -T
 
 # INT8 model
-./run_pipeline_benchmark.sh -n 50 -d GPU.0 -b 32 -a -int8 -T
+./run_pipeline_benchmark.sh -n 50 -d GPU.0 -b 4 -a -int8 -T
 
 # Custom FPS threshold
-./run_pipeline_benchmark.sh -n 40 -d GPU.0 -b 32 -a -T -s 30
+./run_pipeline_benchmark.sh -n 40 -d GPU.0 -b 4 -a -T -s 30
 ```
 
 **Auto-Tune Process:**
@@ -178,7 +178,7 @@ With `-a`, detection results pass through a `gvapython` module before they are p
 Override with your own OpenVINO model:
 
 ```bash
-./run_pipeline_benchmark.sh -n 32 -P 4 -d GPU.0 -b 32 -a \
+./run_pipeline_benchmark.sh -n 32 -P 4 -d GPU.0 -b 4 -a \
   -m /path/to/custom_model.xml
 ```
 
@@ -197,6 +197,7 @@ Batch size controls inference efficiency:
 - Start with batch size = streams / processes
 - FP32: batch size 16-32
 - INT8: batch size 32-64
+- Intel Arc A770: batch size 16 or 32 is recommended
 - Monitor GPU utilization (target 90-100%)
 
 ## Multi-Process Execution
