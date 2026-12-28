@@ -7,7 +7,7 @@
 # (default: all). Other arguments are passed through to run_pipeline_benchmark.sh,
 # except -d/-g which are set per GPU.
 #
-# Example: ./run_multi_gpu_pipeline.sh -G 2 -n 32 -P 4 -b 16 -a -int8 -i 120
+# Example: ./run_multi_gpu_pipeline.sh -G 2 -n 32 -P 4 -b 4 -a -int8 -i 120
 
 set -uo pipefail
 

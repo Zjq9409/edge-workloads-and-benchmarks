@@ -31,7 +31,7 @@ Supports multi-process execution for high-density testing and automatic tuning t
 
 ```bash
 # AI pipeline with FP32 model (32 streams, 4 processes)
-./run_pipeline_benchmark.sh -n 32 -P 4 -d GPU.0 -b 16 -a 
+./run_pipeline_benchmark.sh -n 32 -P 4 -d GPU.0 -b 4 -a 
 
 # AI pipeline with INT8 model (higher performance)
 ./run_pipeline_benchmark.sh -n 48 -P 6 -d GPU.0 -b 4 -a -int8 
@@ -282,7 +282,7 @@ Options: `-G` number of GPUs to use (default: all detected), `-f` per-stream tar
 `run_multi_gpu_vision.sh` runs `../vision-benchmarks/benchmark_vision.sh` on every GPU concurrently and reports per-GPU and total inference throughput plus an estimated AI stream density (`-f` target fps, default 30). `-G` limits the number of GPUs; other options are passed through and `-d` is set per GPU. Set up the vision benchmark first (`make setup` and `make collateral` in `workloads/vision-benchmarks`).
 
 ```bash
-./run_multi_gpu_vision.sh -G 2 -m detection/yolov11n_640x640/INT8/yolo11n.xml -i 60 -b 8
+./run_multi_gpu_vision.sh -G 2 -m detection/yolov11n_640x640/INT8/yolo11n.xml -i 60 -b 4
 ```
 
 ## Multi-GPU Pipeline Benchmark
@@ -290,7 +290,7 @@ Options: `-G` number of GPUs to use (default: all detected), `-f` per-stream tar
 `run_multi_gpu_pipeline.sh` runs `run_pipeline_benchmark.sh` on every detected GPU concurrently (`-d GPU.0`, `-d GPU.1`, ...) and reports per-GPU and total throughput. Use `-G <num_gpus>` to limit the number of GPUs (default: all detected). All other options are passed through; do not pass `-d` or `-g`.
 
 ```bash
-./run_multi_gpu_pipeline.sh -G 2 -n 32 -P 4 -b 16 -a -int8 -i 120
+./run_multi_gpu_pipeline.sh -G 2 -n 32 -P 4 -b 4 -a -int8 -i 120
 ```
 
 Use `-i 60` or longer: about 6 s of pipeline start-up is not counted, and runs shorter than 90% of `-i` are rejected as "terminated early". The default video is `collateral/media/hevc/bears_1080.h265` (created by `make collateral`).

@@ -7,7 +7,7 @@
 # -f sets the per-stream target fps for the stream density estimate. Other
 # arguments are passed through; -d is set per GPU.
 #
-# Example: ./run_multi_gpu_vision.sh -G 2 -m detection/yolov11n_640x640/INT8/yolo11n.xml -i 60 -b 8
+# Example: ./run_multi_gpu_vision.sh -G 2 -m detection/yolov11n_640x640/INT8/yolo11n.xml -i 60 -b 4
 
 set -uo pipefail
 
