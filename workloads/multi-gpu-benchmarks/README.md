@@ -159,13 +159,13 @@ gvapython → gvametapublish → gvafpscounter → fakesink
 ## Model Selection
 
 ### FP32 Model (Default)
-- Path: `/home/dlstreamer/work/model-conversion/models/yolo11n/yolo11n_fp32.xml`
+- Path: `/home/dlstreamer/work/tools/model-conversion/models/yolo11n/yolo11n_fp32.xml` (kept by `tools/model-conversion/convert_models.sh`)
 - Better accuracy
 - Lower throughput
 - Use for: accuracy-critical applications
 
 ### INT8 Model (`-int8` flag)
-- Path: `/home/dlstreamer/work/model-conversion/models/yolo11n/yolo11n_int8.xml`
+- Path: `/home/dlstreamer/work/collateral/models/detection/yolov11n_640x640/INT8/yolo11n.xml` (placed by `tools/model-conversion/convert_models.sh`)
 - Quantized for performance
 - 1.5-2x higher throughput
 - Use for: high-density deployments
