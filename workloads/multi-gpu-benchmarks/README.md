@@ -57,7 +57,7 @@ For quick reference, these are the most frequently used options:
 -b <batch_size>    Inference batch size (default: 1)
 -i <duration>      Test duration in seconds (default: 120)
 -a                 Enable AI inference (required for AI pipeline)
--int8              Use INT8 model (default: FP32)
+-int8              Use INT8 model (default: FP32 model, executed as FP16 on GPU)
 -T                 Enable auto-tune mode
 -h                 Show this help message
 ```
@@ -159,6 +159,7 @@ gvapython → gvametapublish → gvafpscounter → fakesink
 ## Model Selection
 
 ### FP32 Model (Default)
+- Note: the model file is FP32, but the GPU plugin executes it at FP16 precision by default
 - Path: `/home/dlstreamer/work/tools/model-conversion/models/yolo11n/yolo11n_fp32.xml` (kept by `tools/model-conversion/convert_models.sh`)
 - Better accuracy
 - Lower throughput
