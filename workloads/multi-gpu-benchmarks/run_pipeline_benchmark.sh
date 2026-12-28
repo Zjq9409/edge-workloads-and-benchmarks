@@ -19,7 +19,8 @@ set -e
 #./run_pipeline_benchmark.sh -n 40 -d GPU.0 -b 4 -T
 
 # Configuration
-# Auto-detect Ubuntu version and select appropriate Docker image
+# Auto-detect Ubuntu version and select appropriate Docker image (an IMAGE environment variable overrides it)
+IMAGE_OVERRIDE="${IMAGE:-}"
 if [[ -f /etc/os-release ]]; then
     . /etc/os-release
     if [[ "${VERSION_ID}" == "22.04" ]]; then
@@ -37,6 +38,7 @@ else
     echo -e "\033[0;31m[ERROR]\033[0m Cannot detect OS version (/etc/os-release not found)"
     exit 1
 fi
+[[ -n "${IMAGE_OVERRIDE}" ]] && IMAGE="${IMAGE_OVERRIDE}"
 MOUNT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 CONTAINER_NAME="benchmark_$$"
 DURATION=120

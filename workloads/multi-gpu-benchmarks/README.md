@@ -195,9 +195,13 @@ Batch size controls inference efficiency:
 
 **Recommendations:**
 - Start with batch size = streams / processes
-- **Intel Arc Pro B-series (B50, B60, B70): batch size 4 or 8 is recommended**
-- **Intel Arc A770: batch size 16 or 32 is recommended**
 - Monitor GPU utilization (target 90-100%)
+
+> [!NOTE]
+> **Intel Arc Pro B-series (B50, B60, B70)**: use batch size **4 or 8** with container `intel/dlstreamer:weekly-2026.3-20261127-ubuntu24`.
+
+> [!TIP]
+> **Intel Arc A770**: use batch size **16 or 32** with container `intel/dlstreamer:2026.3.0-ubuntu22`.
 
 ## Multi-Process Execution
 
@@ -241,6 +245,23 @@ Plots are automatically generated when benchmark completes:
 - **gpu_metrics_main.png**: 8 primary metrics
 - **gpu_metrics_engines.png**: 10 engine-specific metrics
 
+
+## Container Images
+
+Recommended images per GPU family (latest images: [Docker Hub](https://hub.docker.com/r/intel/dlstreamer)):
+
+| GPU | Image |
+|-----|-------|
+| Intel Arc Pro B-series (B50, B60, B70) | `intel/dlstreamer:weekly-2026.3-20261127-ubuntu24` |
+| Intel Arc A770 | `intel/dlstreamer:2026.3.0-ubuntu22` |
+
+```bash
+docker pull intel/dlstreamer:weekly-2026.3-20261127-ubuntu24   # B-series
+docker pull intel/dlstreamer:2026.3.0-ubuntu22                 # A770
+export IMAGE=intel/dlstreamer:weekly-2026.3-20261127-ubuntu24  # used by all scripts here
+```
+
+`run_pipeline_benchmark.sh`, `start_gpu_containers.sh` and the multi-GPU wrappers use the `IMAGE` environment variable when it is set; `start_gpu_containers.sh -i <image>` overrides it.
 
 ## One Container per GPU
 

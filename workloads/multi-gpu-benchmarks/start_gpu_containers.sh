@@ -7,7 +7,7 @@
 
 set -euo pipefail
 
-IMAGE="intel/dlstreamer:2026.2.0-ubuntu24"
+IMAGE="${IMAGE:-intel/dlstreamer:2026.2.0-ubuntu24}"
 MOUNT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 PREFIX="edge-workloads-benchmarks-GPU"
 NUM_GPUS=""
