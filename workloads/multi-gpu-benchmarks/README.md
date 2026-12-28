@@ -115,8 +115,6 @@ Results are saved to: `./benchmark_results_<streams>streams_<processes>proc_bs<b
 - **gpu_monitor.csv**: GPU metrics from xpu-smi (only with `-M`)
 - **gpu_metrics_main.png**: Main GPU metrics visualization (8 charts)
 - **gpu_metrics_engines.png**: Engine usage visualization (10 charts)
-- **gpu_metrics_raw.json**: Raw qmassa data (kernel 6.14.0-37-generic only)
-- **qmassa_charts_*.svg**: SVG charts from qmassa (kernel 6.14.0-37-generic only)
 
 ### Summary Metrics
 
@@ -238,18 +236,10 @@ GPU monitoring is off by default. Add `-M` to enable it (requires sudo):
   - Media Enhancement Engines (0, 1)
 - Media Engine Frequency (MHz)
 
-### Additional Metrics (kernel 6.14.0-37-generic)
-When running on kernel 6.14.0-37-generic, qmassa provides:
-- Detailed engine breakdowns
-- SVG visualizations
-- Power usage over time
-- Memory bandwidth metrics
-
 ### Visualization
 Plots are automatically generated when benchmark completes:
 - **gpu_metrics_main.png**: 8 primary metrics
 - **gpu_metrics_engines.png**: 10 engine-specific metrics
-- **qmassa_charts_*.svg**: Detailed SVG charts (kernel-specific)
 
 
 ## One Container per GPU

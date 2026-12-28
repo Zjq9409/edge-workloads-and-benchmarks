@@ -1181,9 +1181,6 @@ if [[ -f "${LOG_FILE}" ]]; then
             echo "--------------------------------------"
             if [[ -f "${MONITOR_CSV}" ]]; then
                 echo "Monitor Data (CSV): ${MONITOR_CSV}"
-                if [[ -f "${RESULTS_DIR}/gpu_metrics_raw.json" ]]; then
-                    echo "Monitor Data (JSON): ${RESULTS_DIR}/gpu_metrics_raw.json"
-                fi
                 # Calculate average GPU metrics
                 AVG_GPU_UTIL=$(awk -F',' 'NR>1 && $4 ~ /^[0-9]+(\.[0-9]+)?$/ {sum+=$4; count++} END {if(count>0) printf("%.2f", sum/count); else print "N/A"}' "${MONITOR_CSV}")
                 AVG_GPU_POWER=$(awk -F',' 'NR>1 && $5 ~ /^[0-9]+(\.[0-9]+)?$/ {sum+=$5; count++} END {if(count>0) printf("%.2f", sum/count); else print "N/A"}' "${MONITOR_CSV}")
