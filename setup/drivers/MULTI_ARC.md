@@ -1,7 +1,7 @@
 # Multi-Arc GPU Setup
 
 Platform and driver setup for systems with 2, 4, or 8 Intel Arc Pro GPUs (B50, B60, B60 Dual, B70).
-After setup, continue with the [multi-GPU benchmarks](../../workloads/multi-gpu-benchmarks/README.md), including [container images](../../workloads/multi-gpu-benchmarks/README.md#container-images) and [one container per GPU](../../workloads/multi-gpu-benchmarks/README.md#one-container-per-gpu).
+After setup, continue with the [multi-GPU benchmarks](../../workloads/multi-gpu-benchmarks/README.md), including [container images and one container per GPU](../../workloads/multi-gpu-benchmarks/README.md#one-container-per-gpu).
 
 ## Validated Configuration
 

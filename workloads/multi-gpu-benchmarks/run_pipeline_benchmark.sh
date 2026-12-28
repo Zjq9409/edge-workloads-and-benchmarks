@@ -597,6 +597,16 @@ fi
 
 echo "GPU Card: ${CARD_DEV}"
 echo "Render Device: ${RENDER_DEV}"
+
+# Pick the image from the GPU family unless IMAGE was set: Arc A-series (0x56a*) -> ubuntu22, Arc Pro B-series (0xe2*) -> ubuntu24 weekly
+if [[ -z "${IMAGE_OVERRIDE}" ]]; then
+    GPU_PCI_ID="$(cat "/sys/class/drm/$(basename "${RENDER_DEV}")/device/device" 2>/dev/null || true)"
+    case "${GPU_PCI_ID}" in
+        0x56a*) IMAGE="intel/dlstreamer:2026.3.0-ubuntu22" ;;
+        0xe2*) IMAGE="intel/dlstreamer:weekly-2026.3-20261127-ubuntu24" ;;
+    esac
+fi
+echo "Image: ${IMAGE}"
 echo ""
 
 # Cleanup function

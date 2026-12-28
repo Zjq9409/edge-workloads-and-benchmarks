@@ -7,7 +7,18 @@
 
 set -euo pipefail
 
-IMAGE="${IMAGE:-intel/dlstreamer:2026.2.0-ubuntu24}"
+IMAGE="${IMAGE:-}"   # empty: pick the image per GPU from its PCI device ID
+
+# Arc A-series (0x56a*) -> ubuntu22 image, Arc Pro B-series (0xe2*) -> ubuntu24 weekly image
+image_for_render() {
+    local id
+    id="$(cat "/sys/class/drm/$(basename "$1")/device/device" 2>/dev/null || true)"
+    case "${id}" in
+        0x56a*) echo "intel/dlstreamer:2026.3.0-ubuntu22" ;;
+        0xe2*) echo "intel/dlstreamer:weekly-2026.3-20261127-ubuntu24" ;;
+        *) echo "intel/dlstreamer:2026.2.0-ubuntu24" ;;
+    esac
+}
 MOUNT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 PREFIX="edge-workloads-benchmarks-GPU"
 NUM_GPUS=""
@@ -18,7 +29,7 @@ usage() {
 Usage: $0 [-n <num_gpus>] [-i <image>] [-m <mount_dir>] [-p <name_prefix>] [-r]
 
   -n  Number of GPUs to use (default: all render nodes found)
-  -i  Container image (default: ${IMAGE})
+  -i  Container image (default: chosen per GPU: Arc Pro B-series ubuntu24 weekly, Arc A770 ubuntu22)
   -m  Host directory mounted at /home/dlstreamer/work (default: repository root)
   -p  Container name prefix (default: ${PREFIX}); containers are <prefix>0, <prefix>1, ...
   -r  Remove the containers instead of starting them
@@ -58,11 +69,12 @@ for ((i = 0; i < NUM_GPUS; i++)); do
     [[ -n "${CARD}" ]] || { echo "[ERROR] No card node found for ${RENDER}"; exit 1; }
 
     docker rm -f "${NAME}" >/dev/null 2>&1 || true
+    IMG="${IMAGE:-$(image_for_render "${RENDER}")}"
     docker run -idt --name "${NAME}" \
         --device="/dev/dri/${CARD}:/dev/dri/card0" \
         --device="${RENDER}:/dev/dri/renderD128" \
         --net=host -u root \
         -v "${MOUNT_DIR}":/home/dlstreamer/work \
-        "${IMAGE}" /bin/bash >/dev/null
-    echo "Started ${NAME}: ${CARD} + $(basename "${RENDER}") -> card0 + renderD128"
+        "${IMG}" /bin/bash >/dev/null
+    echo "Started ${NAME} (${IMG}): ${CARD} + $(basename "${RENDER}") -> card0 + renderD128"
 done

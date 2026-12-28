@@ -198,10 +198,10 @@ Batch size controls inference efficiency:
 - Monitor GPU utilization (target 90-100%)
 
 > [!NOTE]
-> **Intel Arc Pro B-series (B50, B60, B70)**: use batch size **4 or 8** with container `intel/dlstreamer:weekly-2026.3-20261127-ubuntu24`.
+> **Intel Arc Pro B-series (B50, B60, B70)**: use batch size **4 or 8** (container: see [One Container per GPU](#one-container-per-gpu)).
 
 > [!TIP]
-> **Intel Arc A770**: use batch size **16 or 32** with container `intel/dlstreamer:2026.3.0-ubuntu22`.
+> **Intel Arc A770**: use batch size **16 or 32** (container: see [One Container per GPU](#one-container-per-gpu)).
 
 ## Multi-Process Execution
 
@@ -246,9 +246,11 @@ Plots are automatically generated when benchmark completes:
 - **gpu_metrics_engines.png**: 10 engine-specific metrics
 
 
-## Container Images
+## One Container per GPU
 
-Recommended images per GPU family (latest images: [Docker Hub](https://hub.docker.com/r/intel/dlstreamer)):
+`start_gpu_containers.sh` starts one container per GPU, detecting the number of GPUs in the system. Each GPU is remapped to `card0`/`renderD128` inside its container, so every container sees a single GPU and the benchmark commands run unchanged with `-d GPU.0`.
+
+The image is chosen automatically for each GPU (latest images: [Docker Hub](https://hub.docker.com/r/intel/dlstreamer)):
 
 | GPU | Image |
 |-----|-------|
@@ -256,23 +258,13 @@ Recommended images per GPU family (latest images: [Docker Hub](https://hub.docke
 | Intel Arc A770 | `intel/dlstreamer:2026.3.0-ubuntu22` |
 
 ```bash
-docker pull intel/dlstreamer:weekly-2026.3-20261127-ubuntu24   # B-series
-docker pull intel/dlstreamer:2026.3.0-ubuntu22                 # A770
-export IMAGE=intel/dlstreamer:weekly-2026.3-20261127-ubuntu24  # used by all scripts here
-```
-
-`run_pipeline_benchmark.sh`, `start_gpu_containers.sh` and the multi-GPU wrappers use the `IMAGE` environment variable when it is set; `start_gpu_containers.sh -i <image>` overrides it.
-
-## One Container per GPU
-
-`start_gpu_containers.sh` starts one container per GPU. Each GPU is remapped to `card0`/`renderD128` inside its container, so every container sees a single GPU and the benchmark commands run unchanged with `-d GPU.0`.
-
-```bash
 ./start_gpu_containers.sh              # all GPUs: edge-workloads-benchmarks-GPU0, GPU1, ...
 ./start_gpu_containers.sh -n 2         # first two GPUs only
 docker exec -it edge-workloads-benchmarks-GPU1 bash
 ./start_gpu_containers.sh -r           # remove the containers
 ```
+
+To use a different image for all containers, pass `-i <image>` or set `IMAGE`; `run_pipeline_benchmark.sh` and the multi-GPU wrappers also honor `IMAGE`. Pull images in advance, for example `docker pull intel/dlstreamer:2026.3.0-ubuntu22`.
 
 The equivalent manual command for the second GPU:
 
@@ -282,7 +274,7 @@ docker run -idt --name edge-workloads-benchmarks-GPU1 \
     --device=/dev/dri/renderD129:/dev/dri/renderD128 \
     --net=host -u root \
     -v "$(pwd)":/home/dlstreamer/work \
-    intel/dlstreamer:2026.2.0-ubuntu24 /bin/bash
+    intel/dlstreamer:weekly-2026.3-20261127-ubuntu24 /bin/bash
 ```
 
 The card number for each render node can differ per system; check `ls /sys/class/drm/renderD129/device/drm/`.
