@@ -1,7 +1,7 @@
 # Multi-Arc GPU Setup
 
 Platform and driver setup for systems with 2, 4, or 8 Intel Arc Pro GPUs (B50, B60, B60 Dual, B70).
-After setup, continue with the [multi-GPU benchmarks](../../workloads/multi-gpu-benchmarks/README.md).
+After setup, continue with the [multi-GPU benchmarks](../../workloads/multi-gpu-benchmarks/README.md), including [container images](../../workloads/multi-gpu-benchmarks/README.md#container-images) and [one container per GPU](../../workloads/multi-gpu-benchmarks/README.md#one-container-per-gpu).
 
 ## Validated Configuration
 
@@ -84,17 +84,3 @@ Before benchmarking, run the performance script shipped with the installer:
 cd multi-arc-bmg-offline-installer-26.39.10.2-combo
 sudo bash ./scripts/evaluation/setup_perf.sh
 ```
-
-## Docker Containers for Multi-GPU Runs
-
-[start_gpu_containers.sh](../../workloads/multi-gpu-benchmarks/start_gpu_containers.sh) starts one container per GPU, detecting the GPUs in the system. Inside every container the GPU appears as `card0`/`renderD128`, so each container sees a single GPU. The repository root is mounted at `/home/dlstreamer/work`, which includes `collateral/models`.
-
-```bash
-cd workloads/multi-gpu-benchmarks
-./start_gpu_containers.sh          # all GPUs: edge-workloads-benchmarks-GPU0, GPU1, ...
-./start_gpu_containers.sh -n 2     # first two GPUs only
-docker exec -it edge-workloads-benchmarks-GPU1 bash
-./start_gpu_containers.sh -r       # remove the containers
-```
-
-Options: `-n` number of GPUs, `-i` image, `-m` mount directory, `-p` container name prefix, `-r` remove.
