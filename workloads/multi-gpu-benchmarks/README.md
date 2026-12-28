@@ -297,6 +297,8 @@ Options: `-G` number of GPUs to use (default: all detected), `-f` per-stream tar
 ./run_multi_gpu_pipeline.sh -G 2 -n 32 -P 4 -b 16 -a -int8 -i 120
 ```
 
+Use `-i 60` or longer: about 6 s of pipeline start-up is not counted, and runs shorter than 90% of `-i` are rejected as "terminated early". The default video is `collateral/media/hevc/bears_1080.h265` (created by `make collateral`).
+
 Results are written to `multi_gpu_results_<timestamp>/` (`gpuN/`, `gpuN.log`, `summary.csv`). To install a newer NEO driver build inside the benchmark containers, set `NEO_DRIVER_DIR` to a directory of `.deb` files.
 
 ## Decode Benchmark on a Specific GPU
