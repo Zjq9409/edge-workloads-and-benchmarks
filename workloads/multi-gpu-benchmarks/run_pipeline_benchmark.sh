@@ -53,7 +53,7 @@ MODEL_PATH="${MODEL_PATH_FP32}"  # FP32 IR; the GPU plugin runs it at FP16 preci
 USE_INT8=false
 ENABLE_AI=false  # Default: decode-only pipeline (use -a to enable AI)
 MQTT_ADDRESS="localhost:1883"
-PYTHON_MODULE="/home/dlstreamer/add_data.py"  # Default: enable metadata processing and MQTT
+PYTHON_MODULE="/home/dlstreamer/metadata_postprocess.py"  # Default: enable metadata processing and MQTT
 AUTO_TUNE=false
 TUNE_THRESHOLD=25.0
 TUNE_SHORT_DURATION=20
@@ -681,7 +681,7 @@ else
 fi
 fi
 
-# Copy add_data.py if it exists and AI is enabled
+# Copy metadata_postprocess.py if it exists and AI is enabled
 if [[ "${ENABLE_AI}" == true ]]; then
     # Check if Python module is already accessible via mounted volume
     if [[ "${PYTHON_MODULE}" == /home/dlstreamer/work/* ]]; then
@@ -689,7 +689,7 @@ if [[ "${ENABLE_AI}" == true ]]; then
     else
         # Need to copy the file to container
         SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-        LOCAL_PYTHON_FILE="${SCRIPT_DIR}/add_data.py"
+        LOCAL_PYTHON_FILE="${SCRIPT_DIR}/metadata_postprocess.py"
         
         if [[ -f "${LOCAL_PYTHON_FILE}" ]]; then
             echo -e "${YELLOW}[INFO]${NC} Copying Python module to container..."
@@ -703,7 +703,7 @@ if [[ "${ENABLE_AI}" == true ]]; then
                 exit 1
             fi
         else
-            echo -e "${RED}[ERROR]${NC} add_data.py not found at ${LOCAL_PYTHON_FILE}"
+            echo -e "${RED}[ERROR]${NC} metadata_postprocess.py not found at ${LOCAL_PYTHON_FILE}"
             echo -e "${RED}[ERROR]${NC} Python module is required for AI pipeline"
             exit 1
         fi

@@ -157,6 +157,10 @@ gvapython → gvametapublish → gvafpscounter → fakesink
 
 
 
+## Custom Metadata Processing
+
+With `-a`, detection results pass through a `gvapython` module before they are published over MQTT. The default, `metadata_postprocess.py`, adds a processing timestamp and object count to each frame. To use your own logic, implement `process_frame(frame)` in a Python file and pass it with `-p <path>`; a path under `/home/dlstreamer/work/` is used directly from the mounted repository.
+
 ## Model Selection
 
 ### FP32 Model (Default)
