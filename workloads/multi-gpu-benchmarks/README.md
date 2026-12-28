@@ -197,6 +197,7 @@ Batch size controls inference efficiency:
 - Start with batch size = streams / processes
 - FP32: batch size 16-32
 - INT8: batch size 32-64
+- Intel Arc Pro B-series (B50, B60, B70): batch size 4 or 8 is recommended
 - Intel Arc A770: batch size 16 or 32 is recommended
 - Monitor GPU utilization (target 90-100%)
 
