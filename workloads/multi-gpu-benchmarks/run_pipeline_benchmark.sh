@@ -1203,27 +1203,6 @@ if [[ -f "${LOG_FILE}" ]]; then
             echo ""
         } > "${SUMMARY_FILE}"
         
-        # Append system information
-        SYSTEM_INFO_SCRIPT="$(cd "$(dirname "$0")/../../tools/html" && pwd)/generate_system_info.sh"
-        if [[ -f "${SYSTEM_INFO_SCRIPT}" ]]; then
-            TEMP_SYSINFO="${RESULTS_DIR}/.system_info.json"
-            bash "${SYSTEM_INFO_SCRIPT}" "${TEMP_SYSINFO}" >/dev/null 2>&1
-            
-            if [[ -f "${TEMP_SYSINFO}" ]]; then
-                {
-                    echo "System Information:"
-                    echo "--------------------------------------"
-                    if command -v python3 >/dev/null 2>&1; then
-                        python3 -c "import json; data=json.load(open('${TEMP_SYSINFO}')); print(f\"  CPU: {data['system']['name']}\\n  OS: {data['system']['os']}\\n  Kernel: {data['system']['kernel']}\\n  GPU Driver: {data['compute']['gpu_driver']}\\n  VA-API: {data['compute']['vaapi_version']}\\n  DLStreamer: {data['software']['dlstreamer_version']}\\n  OpenVINO: {data['software']['openvino_version']}\\n  Docker: {data['software']['docker_version']}\")" 2>/dev/null
-                    else
-                        cat "${TEMP_SYSINFO}"
-                    fi
-                    echo ""
-                } >> "${SUMMARY_FILE}"
-                rm -f "${TEMP_SYSINFO}"
-            fi
-        fi
-        
         echo ""
         echo -e "${GREEN}[SUCCESS]${NC} Results saved to: ${RESULTS_DIR}"
         
