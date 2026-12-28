@@ -87,18 +87,14 @@ sudo bash ./scripts/evaluation/setup_perf.sh
 
 ## Docker Containers for Multi-GPU Runs
 
-Start one container per GPU, each bound to that GPU's render node. Use a unique name per container.
+[start_gpu_containers.sh](../../workloads/multi-gpu-benchmarks/start_gpu_containers.sh) starts one container per GPU, detecting the GPUs in the system. Inside every container the GPU appears as `card0`/`renderD128`, so each container sees a single GPU. The repository root is mounted at `/home/dlstreamer/work`, which includes `collateral/models`.
 
 ```bash
-MOUNT_DIR_DATA="${HOME}/edge-workloads-and-benchmarks"
-MOUNT_DIR_MODEL="${MOUNT_DIR_DATA}/collateral/models"
-
-docker run -idt -u root --name edge-workloads-benchmarks-GPU2 \
-    --device=/dev/dri/renderD130 \
-    --net=host \
-    -v "${MOUNT_DIR_DATA}":/home/dlstreamer/work \
-    -v "${MOUNT_DIR_MODEL}":/home/dlstreamer/work/collateral/models \
-    intel/dlstreamer:weekly-2026.3-20261127-ubuntu24
+cd workloads/multi-gpu-benchmarks
+./start_gpu_containers.sh          # all GPUs: edge-workloads-benchmarks-GPU0, GPU1, ...
+./start_gpu_containers.sh -n 2     # first two GPUs only
+docker exec -it edge-workloads-benchmarks-GPU1 bash
+./start_gpu_containers.sh -r       # remove the containers
 ```
 
-`renderD128` maps to the first GPU, `renderD129` to the second, and so on. Run the benchmark commands inside each container to target its GPU.
+Options: `-n` number of GPUs, `-i` image, `-m` mount directory, `-p` container name prefix, `-r` remove.
