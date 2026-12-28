@@ -289,6 +289,15 @@ The card number for each render node can differ per system; check `ls /sys/class
 
 Options: `-G` number of GPUs to use (default: all detected), `-f` per-stream target fps for the max-stream estimate (default: 30), `-m` media file under `collateral/media/<codec>/`, `-n` streams per GPU, `-i` duration in seconds, `-k` keep the containers afterwards. Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/`.
 
+### Decode on a single GPU
+
+To measure one GPU only, use `-d GPU.N` of the media benchmark (`GPU.N` is the Nth render node in `/dev/dri`); the `Device` column in its result CSV identifies the GPU.
+
+```bash
+cd ../media-benchmarks
+./benchmark_media.sh -m bears_1080.h265 -n 8 -i 120 -d GPU.1
+```
+
 ## Multi-GPU AI Inference Benchmark
 
 `run_multi_gpu_vision.sh` runs `../vision-benchmarks/benchmark_vision.sh` on every GPU concurrently and reports per-GPU and total inference throughput plus an estimated AI stream density (`-f` target fps, default 30). `-G` limits the number of GPUs; other options are passed through and `-d` is set per GPU. Set up the vision benchmark first (`make setup` and `make collateral` in `workloads/vision-benchmarks`).
@@ -308,18 +317,6 @@ Options: `-G` number of GPUs to use (default: all detected), `-f` per-stream tar
 Use `-i 60` or longer: about 6 s of pipeline start-up is not counted, and runs shorter than 90% of `-i` are rejected as "terminated early". The default video is `collateral/media/hevc/bears_1080.h265` (created by `make collateral`).
 
 Results are written to `multi_gpu_results_<timestamp>/` (`gpuN/`, `gpuN.log`, `summary.csv`). To install a newer NEO driver build inside the benchmark containers, set `NEO_DRIVER_DIR` to a directory of `.deb` files.
-
-## Decode Benchmark on a Specific GPU
-
-Use `-d GPU.N` of the media benchmark to run pure decode on one GPU; `GPU.N` is the Nth render node in `/dev/dri`. Run it once per GPU and add up the total throughput.
-
-```bash
-cd ../media-benchmarks
-./benchmark_media.sh -m bears_1080.h265 -n 8 -i 120 -d GPU.0
-./benchmark_media.sh -m bears_1080.h265 -n 8 -i 120 -d GPU.1
-```
-
-The `Device` column in the result CSV identifies the GPU.
 
 ## Related Scripts
 
