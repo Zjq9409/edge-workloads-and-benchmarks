@@ -1,3 +1,17 @@
+# Multi-GPU Media + AI Benchmarks
+
+Benchmarks for systems with multiple Intel Arc Pro GPUs. Suggested reading order:
+
+1. [Multi-Arc driver installation guide](../../setup/drivers/MULTI_ARC.md)
+2. [Container launcher: one container per GPU](#one-container-per-gpu) (`start_gpu_containers.sh`)
+3. [Multi-GPU media decode, max streams](#multi-gpu-decode-benchmark) (`run_multi_gpu_decode.sh`)
+4. [Multi-GPU AI inference](#multi-gpu-ai-inference-benchmark) (`run_multi_gpu_vision.sh`)
+5. [Multi-GPU media + AI end-to-end, max streams](#multi-gpu-pipeline-benchmark) (`run_multi_gpu_pipeline.sh`)
+
+All multi-GPU scripts detect the number of GPUs from `/dev/dri` and accept `-G <num_gpus>` to use fewer.
+
+---
+
 # AI Pipeline Benchmark
 
 Full AI inference pipeline benchmark with video decode, object detection, tracking, and metadata processing using Intel® DL Streamer.
