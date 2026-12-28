@@ -161,6 +161,7 @@ Common options:
   -a                 Enable AI inference (required for AI pipeline)
   -int8              Use INT8 model (default: FP32 model, executed as FP16 on GPU)
   -T                 Enable auto-tune mode
+  -M                 Enable GPU monitoring and plots (requires sudo; default: off)
   -h                 Show this help message
 
 Examples:
@@ -177,6 +178,7 @@ EOF
 
 # Parse arguments
 GPU_CARD=""
+ENABLE_MONITOR=false
 BATCH_SIZE=1
 MODEL_OVERRIDE=""
 
@@ -249,6 +251,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         -T)
             AUTO_TUNE=true
+            shift
+            ;;
+        -M)
+            ENABLE_MONITOR=true
             shift
             ;;
         -h)
@@ -333,6 +339,7 @@ if [[ -n "${PROCESS_SWEEP}" ]]; then
         TEST_ARGS="-n ${NUM_STREAMS} -P ${proc_count} -d ${DEVICE} -b ${BATCH_SIZE} -i ${DURATION}"
         [[ "${ENABLE_AI}" == true ]] && TEST_ARGS="${TEST_ARGS} -a"
         [[ "${USE_INT8}" == true ]] && TEST_ARGS="${TEST_ARGS} -int8"
+        [[ "${ENABLE_MONITOR}" == true ]] && TEST_ARGS="${TEST_ARGS} -M"
         [[ -n "${VIDEO_FILE}" ]] && TEST_ARGS="${TEST_ARGS} -v ${VIDEO_FILE}"
         [[ -n "${MODEL_OVERRIDE}" ]] && TEST_ARGS="${TEST_ARGS} -m ${MODEL_OVERRIDE}"
         [[ -n "${PYTHON_MODULE}" ]] && TEST_ARGS="${TEST_ARGS} -p ${PYTHON_MODULE}"
@@ -705,6 +712,8 @@ fi
 
 echo ""
 
+MONITOR_PID=""
+if [[ "${ENABLE_MONITOR}" == true ]]; then
 # Request sudo access upfront for GPU monitoring
 echo -e "${YELLOW}[INFO]${NC} GPU monitoring requires sudo access. Please enter your password:"
 sudo -v || {
@@ -722,7 +731,6 @@ if ! python3 -c "import pandas, matplotlib" 2>/dev/null; then
 fi
 
 # Start GPU monitoring
-MONITOR_PID=""
 if [[ -f "${GPU_MONITOR_SCRIPT}" ]]; then
     # Extract device number from DEVICE (e.g., GPU.0 -> 0)
     DEVICE_NUM="${DEVICE##*.}"
@@ -786,6 +794,7 @@ if [[ -f "${GPU_MONITOR_SCRIPT}" ]]; then
     fi
 else
     echo -e "${YELLOW}[WARNING]${NC} GPU monitor script not found: ${GPU_MONITOR_SCRIPT}"
+fi
 fi
 
 echo ""

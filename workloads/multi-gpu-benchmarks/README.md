@@ -57,6 +57,7 @@ For quick reference, these are the most frequently used options:
 -b <batch_size>    Inference batch size (default: 1)
 -i <duration>      Test duration in seconds (default: 120)
 -a                 Enable AI inference (required for AI pipeline)
+-M                 Enable GPU monitoring and plots (requires sudo; default: off)
 -int8              Use INT8 model (default: FP32 model, executed as FP16 on GPU)
 -T                 Enable auto-tune mode
 -h                 Show this help message
@@ -111,7 +112,7 @@ Results are saved to: `./benchmark_results_<streams>streams_<processes>proc_bs<b
 - **summary.txt**: Complete performance summary with system info
 - **benchmark.log**: Combined pipeline logs from all processes
 - **process_*.log**: Individual process logs
-- **gpu_monitor.csv**: GPU metrics from xpu-smi
+- **gpu_monitor.csv**: GPU metrics from xpu-smi (only with `-M`)
 - **gpu_metrics_main.png**: Main GPU metrics visualization (8 charts)
 - **gpu_metrics_engines.png**: Engine usage visualization (10 charts)
 - **gpu_metrics_raw.json**: Raw qmassa data (kernel 6.14.0-37-generic only)
@@ -217,7 +218,7 @@ When using multiple processes (`-P` flag):
 
 ## GPU Monitoring
 
-GPU monitoring runs automatically in the background:
+GPU monitoring is off by default. Add `-M` to enable it (requires sudo):
 
 ### Metrics Collected (xpu-smi)
 - GPU Utilization (%)
