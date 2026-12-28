@@ -15,12 +15,14 @@ STREAMS=8
 DURATION=60
 KEEP=false
 NUM_GPUS=""
+TARGET_FPS=30
 
 usage() {
     cat <<USAGE
-Usage: $0 [-G <num_gpus>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
+Usage: $0 [-G <num_gpus>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
 
   -G  Number of GPUs to use (default: all detected)
+  -f  Per-stream target fps for the stream density estimate (default: 30)
   -m  Media file under collateral/media/<codec>/ (default: ${MEDIA})
   -n  Decode streams per GPU (default: ${STREAMS})
   -i  Duration in seconds (default: ${DURATION})
@@ -28,9 +30,10 @@ Usage: $0 [-G <num_gpus>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>
 USAGE
 }
 
-while getopts "G:m:n:i:kh" opt; do
+while getopts "G:f:m:n:i:kh" opt; do
     case "${opt}" in
         G) NUM_GPUS="${OPTARG}" ;;
+        f) TARGET_FPS="${OPTARG}" ;;
         m) MEDIA="${OPTARG}" ;;
         n) STREAMS="${OPTARG}" ;;
         i) DURATION="${OPTARG}" ;;
@@ -40,7 +43,7 @@ while getopts "G:m:n:i:kh" opt; do
     esac
 done
 
-[[ "${STREAMS}" =~ ^[1-9][0-9]*$ && "${DURATION}" =~ ^[1-9][0-9]*$ ]] || { echo "[ERROR] -n and -i must be positive integers"; exit 1; }
+[[ "${STREAMS}" =~ ^[1-9][0-9]*$ && "${DURATION}" =~ ^[1-9][0-9]*$ && "${TARGET_FPS}" =~ ^[1-9][0-9]*$ ]] || { echo "[ERROR] -n, -i and -f must be positive integers"; exit 1; }
 
 case "${MEDIA##*.}" in
     h265) CODEC_DIR="hevc" ;;
@@ -87,7 +90,8 @@ done
 for pid in "${PIDS[@]}"; do wait "${pid}" || true; done
 
 TOTAL=0
-echo "GPU,Streams,Throughput (fps)" > "${RESULTS_DIR}/summary.csv"
+TOTAL_DENSITY=0
+echo "GPU,Streams,Throughput (fps),Stream Density" > "${RESULTS_DIR}/summary.csv"
 echo ""
 echo "================="
 echo "=    Summary    ="
@@ -99,9 +103,13 @@ for ((i = 0; i < NUM_GPUS; i++)); do
     else
         FPS="NA"
     fi
-    echo "[ Info ] GPU.${i}: ${FPS} fps"
-    echo "GPU.${i},${STREAMS},${FPS}" >> "${RESULTS_DIR}/summary.csv"
+    DENSITY="NA"
+    [[ "${FPS}" != "NA" ]] && DENSITY=$(awk -v t="${FPS}" -v f="${TARGET_FPS}" 'BEGIN { printf("%d", int(t / f)) }')
+    TOTAL_DENSITY=$((TOTAL_DENSITY + ${DENSITY/NA/0}))
+    echo "[ Info ] GPU.${i}: ${FPS} fps | max streams @${TARGET_FPS}fps: ${DENSITY}"
+    echo "GPU.${i},${STREAMS},${FPS},${DENSITY}" >> "${RESULTS_DIR}/summary.csv"
 done
 echo "[ Info ] Total throughput (${NUM_GPUS} GPUs): ${TOTAL} fps"
-echo "TOTAL,$((STREAMS * NUM_GPUS)),${TOTAL}" >> "${RESULTS_DIR}/summary.csv"
+echo "[ Info ] Total max decode streams @${TARGET_FPS}fps: ${TOTAL_DENSITY}"
+echo "TOTAL,$((STREAMS * NUM_GPUS)),${TOTAL},${TOTAL_DENSITY}" >> "${RESULTS_DIR}/summary.csv"
 echo "[ Info ] Results: ${RESULTS_DIR}"
