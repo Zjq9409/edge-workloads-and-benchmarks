@@ -10,7 +10,6 @@ After setup, continue with the [multi-GPU benchmarks](../../workloads/multi-gpu-
 | OS | Ubuntu 24.04.4 LTS |
 | Kernel | 6.17.0-1009-intel |
 | Driver | multi-arc-bmg-offline-installer-26.39.10.2 |
-| Container image | intel/dlstreamer:weekly-2026.3-20261127-ubuntu24 |
 
 ## Hardware
 
