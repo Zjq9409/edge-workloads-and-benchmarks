@@ -1,6 +1,6 @@
 # Multi-GPU Media + AI Benchmarks
 
-Benchmarks for systems with multiple Intel Arc GPUs (Arc Pro B-series, Arc A770). All multi-GPU scripts detect the number of GPUs from `/dev/dri` and accept `-G <num_gpus>` to use fewer.
+Benchmarks for systems with multiple Intel Arc GPUs (Arc Pro B-series, Arc A770). All multi-GPU scripts detect the GPUs from `/dev/dri`. `GPU.N` is the Nth render node; `-G <count>` uses the first N GPUs and `-L <list>` picks specific ones (for example `-L 1` or `-L 0,2`).
 
 ## Run Steps
 
@@ -34,7 +34,7 @@ Benchmarks for systems with multiple Intel Arc GPUs (Arc Pro B-series, Arc A770)
    ./run_multi_gpu_pipeline.sh -n 32 -P 4 -b 4 -a -int8 -i 120
    ```
 
-Common options: `-G <num_gpus>` use fewer GPUs, `-T` auto-tune the maximum streams (pipeline), `-M` enable GPU monitoring (requires sudo), `IMAGE=<image>` override the container image.
+Common options: `-G <count>` use the first N GPUs, `-L <list>` use specific GPUs (e.g. `-L 1`), `-T` auto-tune the maximum streams (pipeline), `-M` enable GPU monitoring (requires sudo), `IMAGE=<image>` override the container image.
 
 ## 720p 25 fps Test Video
 
@@ -61,6 +61,7 @@ The image is chosen automatically for each GPU (latest images: [Docker Hub](http
 ```bash
 ./start_gpu_containers.sh              # all GPUs: edge-workloads-benchmarks-GPU0, GPU1, ...
 ./start_gpu_containers.sh -n 2         # first two GPUs only
+./start_gpu_containers.sh -L 1         # only GPU.1 (container edge-workloads-benchmarks-GPU1)
 docker exec -it edge-workloads-benchmarks-GPU1 bash
 ./start_gpu_containers.sh -r           # remove the containers
 ```
@@ -88,13 +89,13 @@ The card number for each render node can differ per system; check `ls /sys/class
 ./run_multi_gpu_decode.sh -n 8 -i 120
 ```
 
-Options: `-G` number of GPUs to use (default: all detected), `-f` per-stream target fps for the max-stream estimate (default: 25), `-m` media file under `collateral/media/<codec>/` (default: `bears_720p25.h265`), `-n` streams per GPU, `-i` duration in seconds, `-k` keep the containers afterwards. Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/`.
+Options: `-G` use the first N GPUs and `-L` pick GPU indexes such as `1` or `0,2` (default: all detected), `-f` per-stream target fps for the max-stream estimate (default: 25), `-m` media file under `collateral/media/<codec>/` (default: `bears_720p25.h265`), `-n` streams per GPU, `-i` duration in seconds, `-k` keep the containers afterwards. Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/`.
 
-For a single GPU use `-G 1` (the first GPU).
+For a single GPU use `-L <index>`, for example `-L 1` for the second GPU (`-G 1` is the first one).
 
 ## Multi-GPU AI Inference Benchmark
 
-`run_multi_gpu_vision.sh` runs `../vision-benchmarks/benchmark_vision.sh` on every GPU concurrently and reports per-GPU and total inference throughput plus an estimated AI stream density (`-f` target fps, default 25). `-G` limits the number of GPUs; other options are passed through and `-d` is set per GPU. Set up the vision benchmark first (`make setup` and `make collateral` in `workloads/vision-benchmarks`).
+`run_multi_gpu_vision.sh` runs `../vision-benchmarks/benchmark_vision.sh` on every GPU concurrently and reports per-GPU and total inference throughput plus an estimated AI stream density (`-f` target fps, default 25). `-G` uses the first N GPUs and `-L` picks GPU indexes; other options are passed through and `-d` is set per GPU. Set up the vision benchmark first (`make setup` and `make collateral` in `workloads/vision-benchmarks`).
 
 ```bash
 ./run_multi_gpu_vision.sh -G 2 -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
@@ -104,7 +105,7 @@ Recommended batch sizes per GPU family are in [Batch Size](#batch-size). Logs an
 
 ## Multi-GPU Pipeline Benchmark
 
-`run_multi_gpu_pipeline.sh` runs `run_pipeline_benchmark.sh` on every detected GPU concurrently (`-d GPU.0`, `-d GPU.1`, ...) and reports per-GPU and total throughput. Use `-G <num_gpus>` to limit the number of GPUs (default: all detected). All other options are passed through; do not pass `-d` or `-g`.
+`run_multi_gpu_pipeline.sh` runs `run_pipeline_benchmark.sh` on every detected GPU concurrently (`-d GPU.0`, `-d GPU.1`, ...) and reports per-GPU and total throughput. Use `-G <count>` for the first N GPUs or `-L <list>` for specific GPUs (default: all detected). All other options are passed through; do not pass `-d` or `-g`.
 
 ```bash
 ./run_multi_gpu_pipeline.sh -G 2 -n 32 -P 4 -b 4 -a -int8 -i 120
@@ -135,6 +136,7 @@ The batch size (`-b`) applies to the AI inference and pipeline benchmarks. Start
 | `run_multi_gpu_pipeline.sh` | Concurrent end-to-end pipeline on all GPUs |
 | `run_pipeline_benchmark.sh` | Single-GPU pipeline benchmark used by the wrapper; reference below |
 | `metadata_postprocess.py` | Default `gvapython` module |
+| `gpu_select.sh` | Helper that resolves `-G` / `-L` (sourced by the scripts above) |
 | `gpu_monitor.sh`, `plot_gpu_metrics.py` | GPU monitoring and plots (`-M`) |
 
 ## Single-GPU Pipeline Reference

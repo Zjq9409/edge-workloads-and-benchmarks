@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Run ../vision-benchmarks/benchmark_vision.sh on every GPU concurrently and
-# report per-GPU and total inference throughput. -G limits the GPU count and
+# report per-GPU and total inference throughput. -G <count> uses the first N GPUs, -L <list> picks GPU indexes (e.g. 1 or 0,2) and
 # -f sets the per-stream target fps for the stream density estimate. Other
 # arguments are passed through; -d is set per GPU.
 #
@@ -15,33 +15,33 @@ BASEDIR="$(cd "$(dirname "$0")" && pwd)"
 VISION_DIR="$(cd "${BASEDIR}/../vision-benchmarks" && pwd)"
 TARGET_FPS=25
 
-AVAILABLE_GPUS=$(ls /dev/dri/renderD* 2>/dev/null | wc -l)
-(( AVAILABLE_GPUS > 0 )) || { echo "[ERROR] No GPU render nodes found"; exit 1; }
-NUM_GPUS="${AVAILABLE_GPUS}"
+GPU_COUNT=""
+GPU_LIST_ARG=""
 
 ARGS=()
 while (( $# > 0 )); do
     case "$1" in
-        -G) NUM_GPUS="${2:-}"; shift 2 ;;
+        -G) GPU_COUNT="${2:-}"; shift 2 ;;
+        -L) GPU_LIST_ARG="${2:-}"; shift 2 ;;
         -f) TARGET_FPS="${2:-}"; shift 2 ;;
         -d) echo "[ERROR] -d is set per GPU by this script; remove it"; exit 1 ;;
         *) ARGS+=("$1"); shift ;;
     esac
 done
-if ! [[ "${NUM_GPUS}" =~ ^[1-9][0-9]*$ ]] || (( NUM_GPUS > AVAILABLE_GPUS )); then
-    echo "[ERROR] -G must be 1-${AVAILABLE_GPUS}"
-    exit 1
-fi
+source "${BASEDIR}/gpu_select.sh"
+select_gpus "${GPU_COUNT}" "${GPU_LIST_ARG}" || exit 1
+NUM_GPUS=${#GPU_LIST[@]}
+GPU_CSV="$(IFS=,; echo "${GPU_LIST[*]}")"
 [[ "${TARGET_FPS}" =~ ^[1-9][0-9]*$ ]] || { echo "[ERROR] -f must be a positive integer"; exit 1; }
 
 RUN_DIR="${BASEDIR}/multi_gpu_vision_results_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "${RUN_DIR}"
-echo "[ Info ] GPUs: ${NUM_GPUS} of ${AVAILABLE_GPUS} detected"
+echo "[ Info ] GPUs: ${GPU_CSV} (${NUM_GPUS} of ${AVAILABLE_GPUS} detected)"
 echo "[ Info ] Results: ${RUN_DIR}"
 
 cd "${VISION_DIR}" || exit 1
 PIDS=()
-for ((i = 0; i < NUM_GPUS; i++)); do
+for i in "${GPU_LIST[@]}"; do
     ./benchmark_vision.sh "${ARGS[@]}" -d "GPU.${i}" > "${RUN_DIR}/gpu${i}.log" 2>&1 &
     PIDS+=($!)
     echo "[ Info ] Started GPU.${i} (pid ${PIDS[-1]})"
@@ -56,7 +56,7 @@ echo ""
 echo "================="
 echo "=    Summary    ="
 echo "================="
-for ((i = 0; i < NUM_GPUS; i++)); do
+for i in "${GPU_LIST[@]}"; do
     FPS=$(grep -oP 'Throughput:\s+\K[\d.]+' "${RUN_DIR}/gpu${i}.log" | tail -n1)
     if [[ -n "${FPS}" ]]; then
         TOTAL=$(awk -v a="${TOTAL}" -v b="${FPS}" 'BEGIN { printf("%.2f", a + b) }')

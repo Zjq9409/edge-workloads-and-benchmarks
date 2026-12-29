@@ -14,14 +14,16 @@ MEDIA="bears_720p25.h265"
 STREAMS=8
 DURATION=60
 KEEP=false
-NUM_GPUS=""
+GPU_COUNT=""
+GPU_LIST_ARG=""
 TARGET_FPS=25
 
 usage() {
     cat <<USAGE
-Usage: $0 [-G <num_gpus>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
+Usage: $0 [-G <num_gpus> | -L <gpu_list>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
 
-  -G  Number of GPUs to use (default: all detected)
+  -G  Number of GPUs to use, the first N (default: all detected)
+  -L  Comma separated GPU indexes to use, e.g. 1 or 0,2 (GPU.N is the Nth render node)
   -f  Per-stream target fps for the stream density estimate (default: 25)
   -m  Media file under collateral/media/<codec>/ (default: ${MEDIA})
   -n  Decode streams per GPU (default: ${STREAMS})
@@ -30,9 +32,10 @@ Usage: $0 [-G <num_gpus>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_g
 USAGE
 }
 
-while getopts "G:f:m:n:i:kh" opt; do
+while getopts "G:L:f:m:n:i:kh" opt; do
     case "${opt}" in
-        G) NUM_GPUS="${OPTARG}" ;;
+        G) GPU_COUNT="${OPTARG}" ;;
+        L) GPU_LIST_ARG="${OPTARG}" ;;
         f) TARGET_FPS="${OPTARG}" ;;
         m) MEDIA="${OPTARG}" ;;
         n) STREAMS="${OPTARG}" ;;
@@ -54,25 +57,22 @@ MEDIA_PATH="${REPO_ROOT}/collateral/media/${CODEC_DIR}/${MEDIA}"
 [[ -f "${MEDIA_PATH}" ]] || { echo "[ERROR] Media file not found: ${MEDIA_PATH} (create the 720p video with ./make_720p_media.sh)"; exit 1; }
 CONTAINER_MEDIA="/home/dlstreamer/work/collateral/media/${CODEC_DIR}/${MEDIA}"
 
-AVAILABLE_GPUS=$(ls /dev/dri/renderD* 2>/dev/null | wc -l)
-(( AVAILABLE_GPUS > 0 )) || { echo "[ERROR] No GPU render nodes found"; exit 1; }
-NUM_GPUS="${NUM_GPUS:-${AVAILABLE_GPUS}}"
-if ! [[ "${NUM_GPUS}" =~ ^[1-9][0-9]*$ ]] || (( NUM_GPUS > AVAILABLE_GPUS )); then
-    echo "[ERROR] -G must be 1-${AVAILABLE_GPUS}"
-    exit 1
-fi
+source "${BASEDIR}/gpu_select.sh"
+select_gpus "${GPU_COUNT}" "${GPU_LIST_ARG}" || exit 1
+NUM_GPUS=${#GPU_LIST[@]}
+GPU_CSV="$(IFS=,; echo "${GPU_LIST[*]}")"
 
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 RESULTS_DIR="${REPO_ROOT}/collateral/results/multi-gpu-benchmarks/decode_${TIMESTAMP}"
 mkdir -p "${RESULTS_DIR}"
 
 cleanup() {
-    [[ "${KEEP}" == true ]] || "${BASEDIR}/start_gpu_containers.sh" -n "${NUM_GPUS}" -p "${PREFIX}" -r >/dev/null 2>&1 || true
+    [[ "${KEEP}" == true ]] || "${BASEDIR}/start_gpu_containers.sh" -L "${GPU_CSV}" -p "${PREFIX}" -r >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
-echo "[ Info ] GPUs: ${NUM_GPUS} of ${AVAILABLE_GPUS} detected"
-"${BASEDIR}/start_gpu_containers.sh" -n "${NUM_GPUS}" -p "${PREFIX}" -m "${REPO_ROOT}"
+echo "[ Info ] GPUs: ${GPU_CSV} (${NUM_GPUS} of ${AVAILABLE_GPUS} detected)"
+"${BASEDIR}/start_gpu_containers.sh" -L "${GPU_CSV}" -p "${PREFIX}" -m "${REPO_ROOT}"
 
 PIPELINE=""
 for _ in $(seq 1 "${STREAMS}"); do
@@ -81,7 +81,7 @@ done
 
 echo "[ Info ] Media: ${MEDIA} | Streams per GPU: ${STREAMS} | Duration: ${DURATION}s"
 PIDS=()
-for ((i = 0; i < NUM_GPUS; i++)); do
+for i in "${GPU_LIST[@]}"; do
     # shellcheck disable=SC2086
     docker exec "${PREFIX}${i}" timeout --preserve-status "${DURATION}s" gst-launch-1.0 ${PIPELINE} \
         > "${RESULTS_DIR}/gpu${i}.log" 2>&1 &
@@ -96,7 +96,7 @@ echo ""
 echo "================="
 echo "=    Summary    ="
 echo "================="
-for ((i = 0; i < NUM_GPUS; i++)); do
+for i in "${GPU_LIST[@]}"; do
     FPS=$(grep 'FpsCounter' "${RESULTS_DIR}/gpu${i}.log" | grep 'average' | tail -n1 | sed 's/.*total=//' | cut -d' ' -f1)
     if [[ "${FPS}" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
         TOTAL=$(awk -v a="${TOTAL}" -v b="${FPS}" 'BEGIN { printf("%.2f", a + b) }')
