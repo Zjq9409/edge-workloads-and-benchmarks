@@ -25,7 +25,7 @@ Benchmarks for systems with multiple Intel Arc GPUs (Arc Pro B-series, Arc A770)
    ```bash
    ./run_multi_gpu_decode.sh -n 8 -i 120
    ```
-6. **AI inference**; run `make setup` in `workloads/vision-benchmarks` first ([details](#multi-gpu-ai-inference-benchmark)):
+6. **AI inference** ([details](#multi-gpu-ai-inference-benchmark)):
    ```bash
    ./run_multi_gpu_vision.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
    ```
@@ -95,13 +95,13 @@ For a single GPU use `-L <index>`, for example `-L 1` for the second GPU (`-G 1`
 
 ## Multi-GPU AI Inference Benchmark
 
-`run_multi_gpu_vision.sh` runs `../vision-benchmarks/benchmark_vision.sh` on every GPU concurrently and reports per-GPU and total inference throughput plus an estimated AI stream density (`-f` target fps, default 25). `-G` uses the first N GPUs and `-L` picks GPU indexes; other options are passed through and `-d` is set per GPU. Set up the vision benchmark first (`make setup` and `make collateral` in `workloads/vision-benchmarks`).
+`run_multi_gpu_vision.sh` creates one container per GPU (see above) and runs the OpenVINO `benchmark_app` in each container concurrently, then reports per-GPU and total inference throughput, the median latency and an estimated AI stream density (`-f` target fps, default 25). The model is read from the mounted repository, so it must be inside the repository (default: `collateral/models/detection/yolov11n_640x640/INT8/yolo11n.xml` from `make collateral`).
 
 ```bash
-./run_multi_gpu_vision.sh -G 2 -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
+./run_multi_gpu_vision.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
 ```
 
-Recommended batch sizes per GPU family are in [Batch Size](#batch-size). Logs and `summary.csv` are written to `multi_gpu_vision_results_<time>/`.
+Options: `-G` use the first N GPUs and `-L` pick GPU indexes such as `1` or `0,2` (default: all detected), `-m` model `.xml` (relative to `collateral/models` or a path inside the repository), `-b` batch size (default: 4), `-e` `tput` or `latency` (default: `tput`), `-i` duration in seconds (default: 60), `-f` target fps for the density estimate, `-k` keep the containers afterwards. Recommended batch sizes per GPU family are in [Batch Size](#batch-size). Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/vision_<time>/`.
 
 ## Multi-GPU Pipeline Benchmark
 
@@ -132,7 +132,7 @@ The batch size (`-b`) applies to the AI inference and pipeline benchmarks. Start
 | `start_gpu_containers.sh` | One container per GPU, image chosen per GPU family |
 | `make_720p_media.sh` | Create the 720p 25 fps H.265 test video |
 | `run_multi_gpu_decode.sh` | Concurrent decode on all GPUs, max streams |
-| `run_multi_gpu_vision.sh` | Concurrent AI inference on all GPUs |
+| `run_multi_gpu_vision.sh` | Concurrent OpenVINO `benchmark_app` in one container per GPU |
 | `run_multi_gpu_pipeline.sh` | Concurrent end-to-end pipeline on all GPUs |
 | `run_pipeline_benchmark.sh` | Single-GPU pipeline benchmark used by the wrapper; reference below |
 | `metadata_postprocess.py` | Default `gvapython` module |
