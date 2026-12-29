@@ -96,7 +96,7 @@ The card number for each render node can differ per system; check `ls /sys/class
 `run_multi_gpu_decode.sh` detects the GPUs in the system, creates one container per GPU (see above), runs the decode pipeline on all GPUs concurrently, then reports per-GPU and total throughput. The number of GPUs is not fixed; it follows the render nodes found in `/dev/dri`.
 
 ```bash
-./run_multi_gpu_decode.sh -m bears_1080.h265 -n 8 -i 120
+./run_multi_gpu_decode.sh -m bears_720p25.h265 -f 25 -n 8 -i 120
 ```
 
 Options: `-G` number of GPUs to use (default: all detected), `-f` per-stream target fps for the max-stream estimate (default: 30), `-m` media file under `collateral/media/<codec>/`, `-n` streams per GPU, `-i` duration in seconds, `-k` keep the containers afterwards. Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/`.
@@ -108,8 +108,10 @@ For a single GPU use `-G 1` (the first GPU).
 `run_multi_gpu_vision.sh` runs `../vision-benchmarks/benchmark_vision.sh` on every GPU concurrently and reports per-GPU and total inference throughput plus an estimated AI stream density (`-f` target fps, default 30). `-G` limits the number of GPUs; other options are passed through and `-d` is set per GPU. Set up the vision benchmark first (`make setup` and `make collateral` in `workloads/vision-benchmarks`).
 
 ```bash
-./run_multi_gpu_vision.sh -G 2 -m detection/yolov11n_640x640/INT8/yolo11n.xml -i 60 -b 4
+./run_multi_gpu_vision.sh -G 2 -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -f 25 -i 60
 ```
+
+Recommended batch sizes per GPU family are in [Batch Size](#batch-size). Logs and `summary.csv` are written to `multi_gpu_vision_results_<time>/`.
 
 ## Multi-GPU Pipeline Benchmark
 
