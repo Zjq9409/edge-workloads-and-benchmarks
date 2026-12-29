@@ -103,6 +103,16 @@ Options: `-G` number of GPUs to use (default: all detected), `-f` per-stream tar
 
 For a single GPU use `-G 1` (the first GPU).
 
+## Batch Size
+
+The batch size (`-b`) applies to the AI inference and pipeline benchmarks. Start with batch size = streams / processes and monitor GPU utilization (target 90-100%).
+
+> [!NOTE]
+> **Intel Arc Pro B-series (B50, B60, B70)**: use batch size **4 or 8** (container: see [One Container per GPU](#one-container-per-gpu)).
+
+> [!TIP]
+> **Intel Arc A770**: use batch size **16 or 32** (container: see [One Container per GPU](#one-container-per-gpu)).
+
 ## Multi-GPU AI Inference Benchmark
 
 `run_multi_gpu_vision.sh` runs `../vision-benchmarks/benchmark_vision.sh` on every GPU concurrently and reports per-GPU and total inference throughput plus an estimated AI stream density (`-f` target fps, default 30). `-G` limits the number of GPUs; other options are passed through and `-d` is set per GPU. Set up the vision benchmark first (`make setup` and `make collateral` in `workloads/vision-benchmarks`).
@@ -289,20 +299,6 @@ Override with your own OpenVINO model:
 ./run_pipeline_benchmark.sh -n 32 -P 4 -d GPU.0 -b 4 -a \
   -m /path/to/custom_model.xml
 ```
-
-### Batch Size Optimization
-
-Batch size controls inference efficiency.
-
-**Recommendations:**
-- Start with batch size = streams / processes
-- Monitor GPU utilization (target 90-100%)
-
-> [!NOTE]
-> **Intel Arc Pro B-series (B50, B60, B70)**: use batch size **4 or 8** (container: see [One Container per GPU](#one-container-per-gpu)).
-
-> [!TIP]
-> **Intel Arc A770**: use batch size **16 or 32** (container: see [One Container per GPU](#one-container-per-gpu)).
 
 ### Multi-Process Execution
 
