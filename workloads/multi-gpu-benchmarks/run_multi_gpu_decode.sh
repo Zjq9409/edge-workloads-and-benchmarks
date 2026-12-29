@@ -14,16 +14,14 @@ MEDIA="bears_720p25.h265"
 STREAMS=8
 DURATION=60
 KEEP=false
-GPU_COUNT=""
 GPU_LIST_ARG=""
 TARGET_FPS=25
 
 usage() {
     cat <<USAGE
-Usage: $0 [-G <num_gpus> | -L <gpu_list>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
+Usage: $0 [-L <gpu_list>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
 
-  -G  Number of GPUs to use, the first N (default: all detected)
-  -L  Comma separated GPU indexes to use, e.g. 1 or 0,2 (GPU.N is the Nth render node)
+  -L  Comma separated GPU indexes to use, e.g. 1 or 0,2 (default: all; GPU.N is the Nth render node)
   -f  Per-stream target fps for the stream density estimate (default: 25)
   -m  Media file under collateral/media/<codec>/ (default: ${MEDIA})
   -n  Decode streams per GPU (default: ${STREAMS})
@@ -32,9 +30,8 @@ Usage: $0 [-G <num_gpus> | -L <gpu_list>] [-f <target_fps>] [-m <media_file>] [-
 USAGE
 }
 
-while getopts "G:L:f:m:n:i:kh" opt; do
+while getopts "L:f:m:n:i:kh" opt; do
     case "${opt}" in
-        G) GPU_COUNT="${OPTARG}" ;;
         L) GPU_LIST_ARG="${OPTARG}" ;;
         f) TARGET_FPS="${OPTARG}" ;;
         m) MEDIA="${OPTARG}" ;;
@@ -58,7 +55,7 @@ MEDIA_PATH="${REPO_ROOT}/collateral/media/${CODEC_DIR}/${MEDIA}"
 CONTAINER_MEDIA="/home/dlstreamer/work/collateral/media/${CODEC_DIR}/${MEDIA}"
 
 source "${BASEDIR}/gpu_select.sh"
-select_gpus "${GPU_COUNT}" "${GPU_LIST_ARG}" || exit 1
+select_gpus "${GPU_LIST_ARG}" || exit 1
 NUM_GPUS=${#GPU_LIST[@]}
 GPU_CSV="$(IFS=,; echo "${GPU_LIST[*]}")"
 

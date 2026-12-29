@@ -21,16 +21,14 @@ image_for_render() {
 }
 MOUNT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 PREFIX="edge-workloads-benchmarks-GPU"
-NUM_GPUS=""
 GPU_LIST_ARG=""
 REMOVE=false
 
 usage() {
     cat <<USAGE
-Usage: $0 [-n <num_gpus> | -L <gpu_list>] [-i <image>] [-m <mount_dir>] [-p <name_prefix>] [-r]
+Usage: $0 [-L <gpu_list>] [-i <image>] [-m <mount_dir>] [-p <name_prefix>] [-r]
 
-  -n  Number of GPUs to use, the first N (default: all render nodes found)
-  -L  Comma separated GPU indexes to use, e.g. 1 or 0,2 (GPU.N is the Nth render node)
+  -L  Comma separated GPU indexes to use, e.g. 1 or 0,2 (default: all; GPU.N is the Nth render node)
   -i  Container image (default: chosen per GPU: Arc Pro B-series ubuntu24 weekly, Arc A770 ubuntu22)
   -m  Host directory mounted at /home/dlstreamer/work (default: repository root)
   -p  Container name prefix (default: ${PREFIX}); containers are <prefix>0, <prefix>1, ...
@@ -38,9 +36,8 @@ Usage: $0 [-n <num_gpus> | -L <gpu_list>] [-i <image>] [-m <mount_dir>] [-p <nam
 USAGE
 }
 
-while getopts "n:L:i:m:p:rh" opt; do
+while getopts "L:i:m:p:rh" opt; do
     case "${opt}" in
-        n) NUM_GPUS="${OPTARG}" ;;
         L) GPU_LIST_ARG="${OPTARG}" ;;
         i) IMAGE="${OPTARG}" ;;
         m) MOUNT_DIR="${OPTARG}" ;;
@@ -55,7 +52,7 @@ mapfile -t RENDER_NODES < <(ls /dev/dri/renderD* 2>/dev/null | sort -V)
 [[ ${#RENDER_NODES[@]} -gt 0 ]] || { echo "[ERROR] No /dev/dri/renderD* found"; exit 1; }
 
 source "$(dirname "$0")/gpu_select.sh"
-select_gpus "${NUM_GPUS}" "${GPU_LIST_ARG}" || exit 1
+select_gpus "${GPU_LIST_ARG}" || exit 1
 
 for i in "${GPU_LIST[@]}"; do
     NAME="${PREFIX}${i}"

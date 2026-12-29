@@ -16,15 +16,13 @@ DURATION=60
 MODE="throughput"
 TARGET_FPS=25
 KEEP=false
-GPU_COUNT=""
 GPU_LIST_ARG=""
 
 usage() {
     cat <<USAGE
-Usage: $0 [-G <num_gpus> | -L <gpu_list>] [-m <model.xml>] [-b <batch>] [-e <tput|latency>] [-i <seconds>] [-f <target_fps>] [-k]
+Usage: $0 [-L <gpu_list>] [-m <model.xml>] [-b <batch>] [-e <tput|latency>] [-i <seconds>] [-f <target_fps>] [-k]
 
-  -G  Number of GPUs to use, the first N (default: all detected)
-  -L  Comma separated GPU indexes to use, e.g. 1 or 0,2 (GPU.N is the Nth render node)
+  -L  Comma separated GPU indexes to use, e.g. 1 or 0,2 (default: all; GPU.N is the Nth render node)
   -m  Model .xml, relative to collateral/models or a path inside this repository (default: ${MODEL})
   -b  Batch size (default: ${BATCH})
   -e  Inference mode: tput or latency (default: tput)
@@ -34,9 +32,8 @@ Usage: $0 [-G <num_gpus> | -L <gpu_list>] [-m <model.xml>] [-b <batch>] [-e <tpu
 USAGE
 }
 
-while getopts "G:L:m:b:e:i:f:kh" opt; do
+while getopts "L:m:b:e:i:f:kh" opt; do
     case "${opt}" in
-        G) GPU_COUNT="${OPTARG}" ;;
         L) GPU_LIST_ARG="${OPTARG}" ;;
         m) MODEL="${OPTARG}" ;;
         b) BATCH="${OPTARG}" ;;
@@ -65,7 +62,7 @@ MODEL_HOST="$(realpath "${MODEL_HOST}")"
 MODEL_CONTAINER="/home/dlstreamer/work/${MODEL_HOST#"${REPO_ROOT}/"}"
 
 source "${BASEDIR}/gpu_select.sh"
-select_gpus "${GPU_COUNT}" "${GPU_LIST_ARG}" || exit 1
+select_gpus "${GPU_LIST_ARG}" || exit 1
 NUM_GPUS=${#GPU_LIST[@]}
 GPU_CSV="$(IFS=,; echo "${GPU_LIST[*]}")"
 

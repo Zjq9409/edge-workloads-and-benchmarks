@@ -3,31 +3,29 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Run run_pipeline_benchmark.sh on every detected GPU concurrently and report
-# per-GPU and total throughput. -G <count> uses the first N GPUs, -L <list> picks
-# GPU indexes (e.g. 1 or 0,2); default: all. Other arguments are passed through to run_pipeline_benchmark.sh,
+# per-GPU and total throughput. -L <list> picks GPU indexes
+# (e.g. 1 or 0,2); default: all. Other arguments are passed through to run_pipeline_benchmark.sh,
 # except -d/-g which are set per GPU.
 #
-# Example: ./run_multi_gpu_pipeline.sh -G 2 -n 32 -P 4 -b 4 -a -int8 -i 120
+# Example: ./run_multi_gpu_pipeline.sh -L 0,1 -n 32 -P 4 -b 4 -a -int8 -i 120
 
 set -uo pipefail
 
 BASEDIR="$(cd "$(dirname "$0")" && pwd)"
 START_DELAY=5   # Stagger starts so the shared MQTT broker is created once
 
-GPU_COUNT=""
 GPU_LIST_ARG=""
 
 ARGS=()
 while (( $# > 0 )); do
     case "$1" in
-        -G) GPU_COUNT="${2:-}"; shift 2 ;;
         -L) GPU_LIST_ARG="${2:-}"; shift 2 ;;
         -d|-g) echo "[ERROR] $1 is set per GPU by this script; remove it"; exit 1 ;;
         *) ARGS+=("$1"); shift ;;
     esac
 done
 source "${BASEDIR}/gpu_select.sh"
-select_gpus "${GPU_COUNT}" "${GPU_LIST_ARG}" || exit 1
+select_gpus "${GPU_LIST_ARG}" || exit 1
 NUM_GPUS=${#GPU_LIST[@]}
 GPU_CSV="$(IFS=,; echo "${GPU_LIST[*]}")"
 
