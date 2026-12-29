@@ -95,7 +95,7 @@ For a single GPU use `-L <index>`, for example `-L 1` for the second GPU (`-G 1`
 
 ## Multi-GPU AI Inference Benchmark
 
-`run_multi_gpu_vision.sh` creates one container per GPU (see above) and runs the OpenVINO `benchmark_app` in each container concurrently, then reports per-GPU and total inference throughput, the median latency and an estimated AI stream density (`-f` target fps, default 25). The model is read from the mounted repository, so it must be inside the repository (default: `collateral/models/detection/yolov11n_640x640/INT8/yolo11n.xml` from `make collateral`).
+`run_multi_gpu_vision.sh` creates one container per GPU (see above) and runs the OpenVINO `benchmark_app` in each container concurrently, then reports per-GPU and total inference throughput, the median latency and an estimated AI stream density (`-f` target fps, default 25). The default `-e tput` mode uses `benchmark_app -hint throughput`, so the result is the maximum inference throughput of each GPU at the given batch size; the input is random data and only the model runs (no decode, tracking or classification), so it is higher than the end-to-end result. `-e latency` measures single-request latency and is not a throughput maximum. The model is read from the mounted repository, so it must be inside the repository (default: `collateral/models/detection/yolov11n_640x640/INT8/yolo11n.xml` from `make collateral`).
 
 ```bash
 ./run_multi_gpu_vision.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
