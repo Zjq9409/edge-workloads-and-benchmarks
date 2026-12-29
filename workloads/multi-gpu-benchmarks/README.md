@@ -119,6 +119,10 @@ For a single GPU use `-G 1` (the first GPU).
 ./run_multi_gpu_pipeline.sh -G 2 -n 32 -P 4 -b 4 -a -int8 -i 120
 ```
 
+Use `-i 60` or longer: about 6 s of pipeline start-up is not counted, and runs shorter than 90% of `-i` are rejected as "terminated early".
+
+Results are written to `multi_gpu_results_<timestamp>/` (`gpuN/`, `gpuN.log`, `summary.csv`). To install a newer NEO driver build inside the benchmark containers, set `NEO_DRIVER_DIR` to a directory of `.deb` files.
+
 ### Batch Size
 
 The batch size (`-b`) applies to the AI inference and pipeline benchmarks. Start with batch size = streams / processes and monitor GPU utilization (target 90-100%).
@@ -128,10 +132,6 @@ The batch size (`-b`) applies to the AI inference and pipeline benchmarks. Start
 
 > [!TIP]
 > **Intel Arc A770**: use batch size **16 or 32** (container: see [One Container per GPU](#one-container-per-gpu)).
-
-Use `-i 60` or longer: about 6 s of pipeline start-up is not counted, and runs shorter than 90% of `-i` are rejected as "terminated early".
-
-Results are written to `multi_gpu_results_<timestamp>/` (`gpuN/`, `gpuN.log`, `summary.csv`). To install a newer NEO driver build inside the benchmark containers, set `NEO_DRIVER_DIR` to a directory of `.deb` files.
 
 ## Scripts
 
