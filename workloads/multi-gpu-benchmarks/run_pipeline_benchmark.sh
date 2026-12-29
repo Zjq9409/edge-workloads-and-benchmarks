@@ -160,6 +160,8 @@ Common options:
   -d <device>        GPU device: GPU.0, GPU.1 (default: GPU.0)
   -b <batch_size>    Inference batch size (default: 1)
   -i <duration>      Test duration in seconds (default: 120)
+  -t <fps>           Target frame rate per stream (default: 25)
+  -v <video>         Video file, path inside the container (default: collateral/media/hevc/bears_1080.h265)
   -a                 Enable AI inference (required for AI pipeline)
   -int8              Use INT8 model (default: FP32 model, executed as FP16 on GPU)
   -T                 Enable auto-tune mode
