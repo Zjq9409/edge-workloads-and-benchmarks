@@ -25,7 +25,7 @@ Benchmarks for systems with multiple Intel Arc GPUs (Arc Pro B-series, Arc A770)
    ```bash
    ./run_multi_gpu_decode.sh -n 8 -i 120
    ```
-6. **AI inference** ([details](#multi-gpu-ai-inference-benchmark)):
+6. **AI inference, max throughput** ([details](#multi-gpu-ai-inference-benchmark)):
    ```bash
    ./run_multi_gpu_vision.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
    ```
