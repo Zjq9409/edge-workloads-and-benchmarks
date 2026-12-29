@@ -182,6 +182,24 @@ Override with your own OpenVINO model:
   -m /path/to/custom_model.xml
 ```
 
+## 720p 25 fps Test Video
+
+The default video is the 1080p `collateral/media/hevc/bears_1080.h265` from `make collateral`. `make_720p_media.sh` creates a 720p, 25 fps H.265 version from the 4K source (GPU transcode in the DL Streamer container) and repeats it 100 times so long runs do not hit end-of-stream:
+
+```bash
+./make_720p_media.sh                       # tools/media-downloader/media/mp4/bears.mp4 -> collateral/media/hevc/bears_720p25.h265
+./make_720p_media.sh -s <apple.mp4> -b 1500 -f 25 -l 100
+```
+
+Use it with the multi-GPU scripts:
+
+```bash
+./run_multi_gpu_decode.sh -m bears_720p25.h265 -f 25 -n 8 -i 120
+./run_multi_gpu_pipeline.sh -n 32 -P 4 -b 4 -a -i 120 -t 25 -v /home/dlstreamer/work/collateral/media/hevc/bears_720p25.h265
+```
+
+`media-benchmarks/benchmark_media.sh` only accepts file names containing `_1080` or `_4k`, so it cannot use this file.
+
 ## Batch Size Optimization
 
 Batch size controls inference efficiency:
