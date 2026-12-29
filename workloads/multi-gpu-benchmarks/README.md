@@ -8,7 +8,41 @@ Benchmarks for systems with multiple Intel Arc Pro GPUs. Suggested reading order
 4. [Multi-GPU AI inference](#multi-gpu-ai-inference-benchmark) (`run_multi_gpu_vision.sh`)
 5. [Multi-GPU media + AI end-to-end, max streams](#multi-gpu-pipeline-benchmark) (`run_multi_gpu_pipeline.sh`)
 
-All multi-GPU scripts detect the number of GPUs from `/dev/dri` and accept `-G <num_gpus>` to use fewer.
+All multi-GPU scripts detect the number of GPUs from `/dev/dri` and accept `-G <num_gpus>` to use fewer. The commands to run them in order are in [Run Steps](#run-steps).
+
+## Run Steps
+
+1. **Install the driver** following [MULTI_ARC.md](../../setup/drivers/MULTI_ARC.md); `xpu-smi discovery` must list all GPUs.
+2. **Prepare the machine** (once):
+   ```bash
+   git clone https://github.com/Zjq9409/edge-workloads-and-benchmarks.git && cd edge-workloads-and-benchmarks
+   git checkout demo/multi-gpu
+   ./setup/install_prerequisites.sh
+   make collateral                      # models and 1080p/4K media
+   ```
+3. **Create the 720p 25 fps test video** (see [720p 25 fps Test Video](#720p-25-fps-test-video)):
+   ```bash
+   cd workloads/multi-gpu-benchmarks
+   ./make_720p_media.sh
+   ```
+4. **Containers** (optional): `./start_gpu_containers.sh`. The decode and pipeline scripts create and remove their own containers.
+5. **Decode, max streams**:
+   ```bash
+   ./run_multi_gpu_decode.sh -m bears_720p25.h265 -f 25 -n 8 -i 120
+   ```
+6. **AI inference** (run `make setup` in `workloads/vision-benchmarks` first):
+   ```bash
+   ./run_multi_gpu_vision.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -f 25 -i 60
+   ```
+7. **End-to-end media + AI**:
+   ```bash
+   ./run_multi_gpu_pipeline.sh -n 32 -P 4 -b 4 -a -int8 -i 120 -t 25 \
+       -v /home/dlstreamer/work/collateral/media/hevc/bears_720p25.h265
+   ```
+
+Common options: `-G <num_gpus>` use fewer GPUs, `-T` auto-tune the maximum streams (pipeline), `-M` enable GPU monitoring (requires sudo), `IMAGE=<image>` override the container image.
+
+Results: decode in `collateral/results/multi-gpu-benchmarks/decode_<time>/`, AI inference in `multi_gpu_vision_results_<time>/`, end-to-end in `multi_gpu_results_<time>/` (each has `summary.csv`).
 
 ---
 
