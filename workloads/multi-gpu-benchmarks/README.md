@@ -1,15 +1,6 @@
 # Multi-GPU Media + AI Benchmarks
 
-Benchmarks for systems with multiple Intel Arc Pro GPUs. Suggested reading order:
-
-1. [Multi-Arc driver installation guide](../../setup/drivers/MULTI_ARC.md)
-2. [720p 25 fps test video](#720p-25-fps-test-video) (`make_720p_media.sh`)
-3. [Container launcher: one container per GPU](#one-container-per-gpu) (`start_gpu_containers.sh`)
-4. [Multi-GPU media decode, max streams](#multi-gpu-decode-benchmark) (`run_multi_gpu_decode.sh`)
-5. [Multi-GPU AI inference](#multi-gpu-ai-inference-benchmark) (`run_multi_gpu_vision.sh`)
-6. [Multi-GPU media + AI end-to-end, max streams](#multi-gpu-pipeline-benchmark) (`run_multi_gpu_pipeline.sh`)
-
-All multi-GPU scripts detect the number of GPUs from `/dev/dri` and accept `-G <num_gpus>` to use fewer. The commands to run them in order are in [Run Steps](#run-steps).
+Benchmarks for systems with multiple Intel Arc GPUs (Arc Pro B-series, Arc A770). All multi-GPU scripts detect the number of GPUs from `/dev/dri` and accept `-G <num_gpus>` to use fewer.
 
 ## Run Steps
 
@@ -21,30 +12,29 @@ All multi-GPU scripts detect the number of GPUs from `/dev/dri` and accept `-G <
    ./setup/install_prerequisites.sh
    make collateral                      # models and 1080p/4K media
    ```
-3. **Create the 720p 25 fps test video** (the default video of all scripts; see [720p 25 fps Test Video](#720p-25-fps-test-video)):
+3. **Create the 720p 25 fps test video**, the default video of all scripts ([details](#720p-25-fps-test-video)):
    ```bash
    cd workloads/multi-gpu-benchmarks
    ./make_720p_media.sh
    ```
-4. **Containers** (optional): `./start_gpu_containers.sh`. The decode and pipeline scripts create and remove their own containers.
-5. **Decode, max streams**:
+4. **Containers** (optional; the decode and pipeline scripts create and remove their own) ([details](#one-container-per-gpu)):
+   ```bash
+   ./start_gpu_containers.sh
+   ```
+5. **Decode, max streams** ([details](#multi-gpu-decode-benchmark)):
    ```bash
    ./run_multi_gpu_decode.sh -n 8 -i 120
    ```
-6. **AI inference** (run `make setup` in `workloads/vision-benchmarks` first):
+6. **AI inference**; run `make setup` in `workloads/vision-benchmarks` first ([details](#multi-gpu-ai-inference-benchmark)):
    ```bash
    ./run_multi_gpu_vision.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
    ```
-7. **End-to-end media + AI**:
+7. **End-to-end media + AI, max streams** ([details](#multi-gpu-pipeline-benchmark)):
    ```bash
    ./run_multi_gpu_pipeline.sh -n 32 -P 4 -b 4 -a -int8 -i 120
    ```
 
 Common options: `-G <num_gpus>` use fewer GPUs, `-T` auto-tune the maximum streams (pipeline), `-M` enable GPU monitoring (requires sudo), `IMAGE=<image>` override the container image.
-
-Results: decode in `collateral/results/multi-gpu-benchmarks/decode_<time>/`, AI inference in `multi_gpu_vision_results_<time>/`, end-to-end in `multi_gpu_results_<time>/` (each has `summary.csv`).
-
----
 
 ## 720p 25 fps Test Video
 
