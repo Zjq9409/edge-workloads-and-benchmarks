@@ -48,7 +48,7 @@ NUM_PROCESSES=1
 PROCESS_START_DELAY=2
 PROCESS_SWEEP=""
 DEVICE="GPU.0"
-VIDEO_FILE="/home/dlstreamer/work/collateral/media/hevc/bears_1080.h265"
+VIDEO_FILE="/home/dlstreamer/work/collateral/media/hevc/bears_720p25.h265"
 MODEL_PATH_INT8="/home/dlstreamer/work/collateral/models/detection/yolov11n_640x640/INT8/yolo11n.xml"
 MODEL_PATH_FP32="/home/dlstreamer/work/tools/model-conversion/models/yolo11n/yolo11n_fp32.xml"
 MODEL_PATH="${MODEL_PATH_FP32}"  # FP32 IR; the GPU plugin runs it at FP16 precision by default
@@ -161,7 +161,7 @@ Common options:
   -b <batch_size>    Inference batch size (default: 1)
   -i <duration>      Test duration in seconds (default: 120)
   -t <fps>           Target frame rate per stream (default: 25)
-  -v <video>         Video file, path inside the container (default: collateral/media/hevc/bears_1080.h265)
+  -v <video>         Video file, path inside the container (default: collateral/media/hevc/bears_720p25.h265)
   -a                 Enable AI inference (required for AI pipeline)
   -int8              Use INT8 model (default: FP32 model, executed as FP16 on GPU)
   -T                 Enable auto-tune mode

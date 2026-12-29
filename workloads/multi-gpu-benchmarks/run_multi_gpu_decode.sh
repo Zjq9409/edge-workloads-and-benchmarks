@@ -10,19 +10,19 @@ set -euo pipefail
 BASEDIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "${BASEDIR}/../.." && pwd)"
 PREFIX="edge-workloads-benchmarks-GPU"
-MEDIA="bears_1080.h265"
+MEDIA="bears_720p25.h265"
 STREAMS=8
 DURATION=60
 KEEP=false
 NUM_GPUS=""
-TARGET_FPS=30
+TARGET_FPS=25
 
 usage() {
     cat <<USAGE
 Usage: $0 [-G <num_gpus>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
 
   -G  Number of GPUs to use (default: all detected)
-  -f  Per-stream target fps for the stream density estimate (default: 30)
+  -f  Per-stream target fps for the stream density estimate (default: 25)
   -m  Media file under collateral/media/<codec>/ (default: ${MEDIA})
   -n  Decode streams per GPU (default: ${STREAMS})
   -i  Duration in seconds (default: ${DURATION})
@@ -51,7 +51,7 @@ case "${MEDIA##*.}" in
     *) echo "[ERROR] Unsupported media extension: ${MEDIA}"; exit 1 ;;
 esac
 MEDIA_PATH="${REPO_ROOT}/collateral/media/${CODEC_DIR}/${MEDIA}"
-[[ -f "${MEDIA_PATH}" ]] || { echo "[ERROR] Media file not found: ${MEDIA_PATH}"; exit 1; }
+[[ -f "${MEDIA_PATH}" ]] || { echo "[ERROR] Media file not found: ${MEDIA_PATH} (create the 720p video with ./make_720p_media.sh)"; exit 1; }
 CONTAINER_MEDIA="/home/dlstreamer/work/collateral/media/${CODEC_DIR}/${MEDIA}"
 
 AVAILABLE_GPUS=$(ls /dev/dri/renderD* 2>/dev/null | wc -l)

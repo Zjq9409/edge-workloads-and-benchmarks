@@ -21,7 +21,7 @@ All multi-GPU scripts detect the number of GPUs from `/dev/dri` and accept `-G <
    ./setup/install_prerequisites.sh
    make collateral                      # models and 1080p/4K media
    ```
-3. **Create the 720p 25 fps test video** (see [720p 25 fps Test Video](#720p-25-fps-test-video)):
+3. **Create the 720p 25 fps test video** (the default video of all scripts; see [720p 25 fps Test Video](#720p-25-fps-test-video)):
    ```bash
    cd workloads/multi-gpu-benchmarks
    ./make_720p_media.sh
@@ -29,16 +29,15 @@ All multi-GPU scripts detect the number of GPUs from `/dev/dri` and accept `-G <
 4. **Containers** (optional): `./start_gpu_containers.sh`. The decode and pipeline scripts create and remove their own containers.
 5. **Decode, max streams**:
    ```bash
-   ./run_multi_gpu_decode.sh -m bears_720p25.h265 -f 25 -n 8 -i 120
+   ./run_multi_gpu_decode.sh -n 8 -i 120
    ```
 6. **AI inference** (run `make setup` in `workloads/vision-benchmarks` first):
    ```bash
-   ./run_multi_gpu_vision.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -f 25 -i 60
+   ./run_multi_gpu_vision.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
    ```
 7. **End-to-end media + AI**:
    ```bash
-   ./run_multi_gpu_pipeline.sh -n 32 -P 4 -b 4 -a -int8 -i 120 -t 25 \
-       -v /home/dlstreamer/work/collateral/media/hevc/bears_720p25.h265
+   ./run_multi_gpu_pipeline.sh -n 32 -P 4 -b 4 -a -int8 -i 120
    ```
 
 Common options: `-G <num_gpus>` use fewer GPUs, `-T` auto-tune the maximum streams (pipeline), `-M` enable GPU monitoring (requires sudo), `IMAGE=<image>` override the container image.
@@ -49,14 +48,14 @@ Results: decode in `collateral/results/multi-gpu-benchmarks/decode_<time>/`, AI 
 
 ## 720p 25 fps Test Video
 
-The default video is the 1080p `collateral/media/hevc/bears_1080.h265` created by `make collateral`. `make_720p_media.sh` creates a 720p, 25 fps H.265 version from the 4K source (GPU transcode in the DL Streamer container) and repeats it 100 times so long runs do not hit end-of-stream:
+The default video of all multi-GPU scripts is the 720p, 25 fps `collateral/media/hevc/bears_720p25.h265`. `make_720p_media.sh` creates it from the 4K source (GPU transcode in the DL Streamer container) and repeats it 100 times so long runs do not hit end-of-stream. Create it once before running the benchmarks:
 
 ```bash
 ./make_720p_media.sh                       # tools/media-downloader/media/mp4/bears.mp4 -> collateral/media/hevc/bears_720p25.h265
 ./make_720p_media.sh -s <apple.mp4> -b 1500 -f 25 -l 100
 ```
 
-Use it with `-m bears_720p25.h265` (decode) or `-v /home/dlstreamer/work/collateral/media/hevc/bears_720p25.h265` (pipeline), as in the [Run Steps](#run-steps).
+Use another file with `-m <file>` (decode, under `collateral/media/hevc/`) or `-v <container path>` (pipeline), for example the 1080p `bears_1080.h265` from `make collateral`.
 
 ## One Container per GPU
 
@@ -96,19 +95,19 @@ The card number for each render node can differ per system; check `ls /sys/class
 `run_multi_gpu_decode.sh` detects the GPUs in the system, creates one container per GPU (see above), runs the decode pipeline on all GPUs concurrently, then reports per-GPU and total throughput. The number of GPUs is not fixed; it follows the render nodes found in `/dev/dri`.
 
 ```bash
-./run_multi_gpu_decode.sh -m bears_720p25.h265 -f 25 -n 8 -i 120
+./run_multi_gpu_decode.sh -n 8 -i 120
 ```
 
-Options: `-G` number of GPUs to use (default: all detected), `-f` per-stream target fps for the max-stream estimate (default: 30), `-m` media file under `collateral/media/<codec>/`, `-n` streams per GPU, `-i` duration in seconds, `-k` keep the containers afterwards. Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/`.
+Options: `-G` number of GPUs to use (default: all detected), `-f` per-stream target fps for the max-stream estimate (default: 25), `-m` media file under `collateral/media/<codec>/` (default: `bears_720p25.h265`), `-n` streams per GPU, `-i` duration in seconds, `-k` keep the containers afterwards. Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/`.
 
 For a single GPU use `-G 1` (the first GPU).
 
 ## Multi-GPU AI Inference Benchmark
 
-`run_multi_gpu_vision.sh` runs `../vision-benchmarks/benchmark_vision.sh` on every GPU concurrently and reports per-GPU and total inference throughput plus an estimated AI stream density (`-f` target fps, default 30). `-G` limits the number of GPUs; other options are passed through and `-d` is set per GPU. Set up the vision benchmark first (`make setup` and `make collateral` in `workloads/vision-benchmarks`).
+`run_multi_gpu_vision.sh` runs `../vision-benchmarks/benchmark_vision.sh` on every GPU concurrently and reports per-GPU and total inference throughput plus an estimated AI stream density (`-f` target fps, default 25). `-G` limits the number of GPUs; other options are passed through and `-d` is set per GPU. Set up the vision benchmark first (`make setup` and `make collateral` in `workloads/vision-benchmarks`).
 
 ```bash
-./run_multi_gpu_vision.sh -G 2 -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -f 25 -i 60
+./run_multi_gpu_vision.sh -G 2 -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
 ```
 
 Recommended batch sizes per GPU family are in [Batch Size](#batch-size). Logs and `summary.csv` are written to `multi_gpu_vision_results_<time>/`.
@@ -118,8 +117,7 @@ Recommended batch sizes per GPU family are in [Batch Size](#batch-size). Logs an
 `run_multi_gpu_pipeline.sh` runs `run_pipeline_benchmark.sh` on every detected GPU concurrently (`-d GPU.0`, `-d GPU.1`, ...) and reports per-GPU and total throughput. Use `-G <num_gpus>` to limit the number of GPUs (default: all detected). All other options are passed through; do not pass `-d` or `-g`.
 
 ```bash
-./run_multi_gpu_pipeline.sh -G 2 -n 32 -P 4 -b 4 -a -int8 -i 120 -t 25 \
-    -v /home/dlstreamer/work/collateral/media/hevc/bears_720p25.h265
+./run_multi_gpu_pipeline.sh -G 2 -n 32 -P 4 -b 4 -a -int8 -i 120
 ```
 
 Use `-i 60` or longer: about 6 s of pipeline start-up is not counted, and runs shorter than 90% of `-i` are rejected as "terminated early".
@@ -181,7 +179,7 @@ For quick reference, these are the most frequently used options:
 -b <batch_size>    Inference batch size (default: 1)
 -i <duration>      Test duration in seconds (default: 120)
 -t <fps>           Target frame rate per stream (default: 25)
--v <video>         Video file, path inside the container (default: collateral/media/hevc/bears_1080.h265)
+-v <video>         Video file, path inside the container (default: collateral/media/hevc/bears_720p25.h265)
 -a                 Enable AI inference (required for AI pipeline)
 -M                 Enable GPU monitoring and plots (requires sudo; default: off)
 -int8              Use INT8 model (default: FP32 model, executed as FP16 on GPU)

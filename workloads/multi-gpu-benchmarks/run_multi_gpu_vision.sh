@@ -13,7 +13,7 @@ set -uo pipefail
 
 BASEDIR="$(cd "$(dirname "$0")" && pwd)"
 VISION_DIR="$(cd "${BASEDIR}/../vision-benchmarks" && pwd)"
-TARGET_FPS=30
+TARGET_FPS=25
 
 AVAILABLE_GPUS=$(ls /dev/dri/renderD* 2>/dev/null | wc -l)
 (( AVAILABLE_GPUS > 0 )) || { echo "[ERROR] No GPU render nodes found"; exit 1; }
