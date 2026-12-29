@@ -232,8 +232,6 @@ Use it with the multi-GPU scripts:
 ./run_multi_gpu_pipeline.sh -n 32 -P 4 -b 4 -a -i 120 -t 25 -v /home/dlstreamer/work/collateral/media/hevc/bears_720p25.h265
 ```
 
-`media-benchmarks/benchmark_media.sh` only accepts file names containing `_1080` or `_4k`, so it cannot use this file.
-
 ## Batch Size Optimization
 
 Batch size controls inference efficiency:
@@ -341,14 +339,7 @@ The card number for each render node can differ per system; check `ls /sys/class
 
 Options: `-G` number of GPUs to use (default: all detected), `-f` per-stream target fps for the max-stream estimate (default: 30), `-m` media file under `collateral/media/<codec>/`, `-n` streams per GPU, `-i` duration in seconds, `-k` keep the containers afterwards. Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/`.
 
-### Decode on a single GPU
-
-To measure one GPU only, use `-d GPU.N` of the media benchmark (`GPU.N` is the Nth render node in `/dev/dri`); the `Device` column in its result CSV identifies the GPU.
-
-```bash
-cd ../media-benchmarks
-./benchmark_media.sh -m bears_1080.h265 -n 8 -i 120 -d GPU.1
-```
+For a single GPU use `-G 1` (the first GPU).
 
 ## Multi-GPU AI Inference Benchmark
 
@@ -372,6 +363,5 @@ Results are written to `multi_gpu_results_<timestamp>/` (`gpuN/`, `gpuN.log`, `s
 
 ## Related Scripts
 
-- `../media-benchmarks/benchmark_media.sh`: Decode benchmark (`-d GPU.N`)
 - `gpu_monitor.sh`: GPU monitoring utility
 - `../../tools/model-conversion/`: Model conversion tools
