@@ -20,9 +20,9 @@ GPU_LIST_ARG=""
 
 usage() {
     cat <<USAGE
-Usage: $0 [-L <gpu_list>] [-m <model.xml>] [-b <batch>] [-e <tput|latency>] [-i <seconds>] [-f <target_fps>] [-k]
+Usage: $0 [-G <gpu_list>] [-m <model.xml>] [-b <batch>] [-e <tput|latency>] [-i <seconds>] [-f <target_fps>] [-k]
 
-  -L  Comma separated GPU indexes to use, e.g. 1 or 0,2 (default: all; GPU.N is the Nth render node)
+  -G  Comma separated GPU indexes to use, e.g. 1 or 0,2 (default: all; GPU.N is the Nth render node)
   -m  Model .xml, relative to collateral/models or a path inside this repository (default: ${MODEL})
   -b  Batch size (default: ${BATCH})
   -e  Inference mode: tput or latency (default: tput)
@@ -32,9 +32,9 @@ Usage: $0 [-L <gpu_list>] [-m <model.xml>] [-b <batch>] [-e <tput|latency>] [-i 
 USAGE
 }
 
-while getopts "L:m:b:e:i:f:kh" opt; do
+while getopts "G:m:b:e:i:f:kh" opt; do
     case "${opt}" in
-        L) GPU_LIST_ARG="${OPTARG}" ;;
+        G) GPU_LIST_ARG="${OPTARG}" ;;
         m) MODEL="${OPTARG}" ;;
         b) BATCH="${OPTARG}" ;;
         e) case "${OPTARG}" in tput) MODE="throughput" ;; latency) MODE="latency" ;;
@@ -70,12 +70,12 @@ RUN_DIR="${REPO_ROOT}/collateral/results/multi-gpu-benchmarks/vision_$(date +%Y%
 mkdir -p "${RUN_DIR}"
 
 cleanup() {
-    [[ "${KEEP}" == true ]] || "${BASEDIR}/start_gpu_containers.sh" -L "${GPU_CSV}" -p "${PREFIX}" -r >/dev/null 2>&1 || true
+    [[ "${KEEP}" == true ]] || "${BASEDIR}/start_gpu_containers.sh" -G "${GPU_CSV}" -p "${PREFIX}" -r >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 echo "[ Info ] GPUs: ${GPU_CSV} (${NUM_GPUS} of ${AVAILABLE_GPUS} detected)"
-"${BASEDIR}/start_gpu_containers.sh" -L "${GPU_CSV}" -p "${PREFIX}" -m "${REPO_ROOT}"
+"${BASEDIR}/start_gpu_containers.sh" -G "${GPU_CSV}" -p "${PREFIX}" -m "${REPO_ROOT}"
 
 echo "[ Info ] Model: ${MODEL} | Batch: ${BATCH} | Mode: ${MODE} | Duration: ${DURATION}s"
 PIDS=()

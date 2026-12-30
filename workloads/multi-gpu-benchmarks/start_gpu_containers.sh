@@ -26,9 +26,9 @@ REMOVE=false
 
 usage() {
     cat <<USAGE
-Usage: $0 [-L <gpu_list>] [-i <image>] [-m <mount_dir>] [-p <name_prefix>] [-r]
+Usage: $0 [-G <gpu_list>] [-i <image>] [-m <mount_dir>] [-p <name_prefix>] [-r]
 
-  -L  Comma separated GPU indexes to use, e.g. 1 or 0,2 (default: all; GPU.N is the Nth render node)
+  -G  Comma separated GPU indexes to use, e.g. 1 or 0,2 (default: all; GPU.N is the Nth render node)
   -i  Container image (default: chosen per GPU: Arc Pro B-series ubuntu24 weekly, Arc A770 ubuntu22)
   -m  Host directory mounted at /home/dlstreamer/work (default: repository root)
   -p  Container name prefix (default: ${PREFIX}); containers are <prefix>0, <prefix>1, ...
@@ -36,9 +36,9 @@ Usage: $0 [-L <gpu_list>] [-i <image>] [-m <mount_dir>] [-p <name_prefix>] [-r]
 USAGE
 }
 
-while getopts "L:i:m:p:rh" opt; do
+while getopts "G:i:m:p:rh" opt; do
     case "${opt}" in
-        L) GPU_LIST_ARG="${OPTARG}" ;;
+        G) GPU_LIST_ARG="${OPTARG}" ;;
         i) IMAGE="${OPTARG}" ;;
         m) MOUNT_DIR="${OPTARG}" ;;
         p) PREFIX="${OPTARG}" ;;

@@ -3,11 +3,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Run run_pipeline_benchmark.sh on every detected GPU concurrently and report
-# per-GPU and total throughput. -L <list> picks GPU indexes
+# per-GPU and total throughput. -G <list> picks GPU indexes
 # (e.g. 1 or 0,2); default: all. Other arguments are passed through to run_pipeline_benchmark.sh,
 # except -d/-g which are set per GPU.
 #
-# Example: ./run_multi_gpu_pipeline.sh -L 0,1 -n 32 -P 4 -b 4 -a -int8 -i 120
+# Example: ./run_multi_gpu_pipeline.sh -G 0,1 -n 32 -P 4 -b 4 -a -int8 -i 120
 
 set -uo pipefail
 
@@ -19,7 +19,7 @@ GPU_LIST_ARG=""
 ARGS=()
 while (( $# > 0 )); do
     case "$1" in
-        -L) GPU_LIST_ARG="${2:-}"; shift 2 ;;
+        -G) GPU_LIST_ARG="${2:-}"; shift 2 ;;
         -d|-g) echo "[ERROR] $1 is set per GPU by this script; remove it"; exit 1 ;;
         *) ARGS+=("$1"); shift ;;
     esac

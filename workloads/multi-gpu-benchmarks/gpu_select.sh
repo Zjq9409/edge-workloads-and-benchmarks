@@ -3,7 +3,7 @@
 
 # Sourced helper. select_gpus <list> sets AVAILABLE_GPUS and GPU_LIST.
 # GPU index N is the Nth render node in /dev/dri (GPU.N). <list> is a comma
-# separated list of indexes (-L); empty means all GPUs.
+# separated list of indexes (-G); empty means all GPUs.
 select_gpus() {
     local list="$1" i
     local -a ids=()
@@ -14,7 +14,7 @@ select_gpus() {
         IFS=',' read -ra ids <<< "${list}"
         for i in "${ids[@]}"; do
             if ! [[ "${i}" =~ ^[0-9]+$ ]] || (( i >= AVAILABLE_GPUS )); then
-                echo "[ERROR] -L: invalid GPU index '${i}'; valid indexes: 0-$((AVAILABLE_GPUS - 1))"
+                echo "[ERROR] -G: invalid GPU index '${i}'; valid indexes: 0-$((AVAILABLE_GPUS - 1))"
                 return 1
             fi
             GPU_LIST+=("${i}")

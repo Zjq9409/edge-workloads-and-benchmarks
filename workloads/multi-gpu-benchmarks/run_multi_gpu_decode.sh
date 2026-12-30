@@ -19,9 +19,9 @@ TARGET_FPS=25
 
 usage() {
     cat <<USAGE
-Usage: $0 [-L <gpu_list>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
+Usage: $0 [-G <gpu_list>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
 
-  -L  Comma separated GPU indexes to use, e.g. 1 or 0,2 (default: all; GPU.N is the Nth render node)
+  -G  Comma separated GPU indexes to use, e.g. 1 or 0,2 (default: all; GPU.N is the Nth render node)
   -f  Per-stream target fps for the stream density estimate (default: 25)
   -m  Media file under collateral/media/<codec>/ (default: ${MEDIA})
   -n  Decode streams per GPU (default: ${STREAMS})
@@ -30,9 +30,9 @@ Usage: $0 [-L <gpu_list>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_g
 USAGE
 }
 
-while getopts "L:f:m:n:i:kh" opt; do
+while getopts "G:f:m:n:i:kh" opt; do
     case "${opt}" in
-        L) GPU_LIST_ARG="${OPTARG}" ;;
+        G) GPU_LIST_ARG="${OPTARG}" ;;
         f) TARGET_FPS="${OPTARG}" ;;
         m) MEDIA="${OPTARG}" ;;
         n) STREAMS="${OPTARG}" ;;
@@ -64,12 +64,12 @@ RESULTS_DIR="${REPO_ROOT}/collateral/results/multi-gpu-benchmarks/decode_${TIMES
 mkdir -p "${RESULTS_DIR}"
 
 cleanup() {
-    [[ "${KEEP}" == true ]] || "${BASEDIR}/start_gpu_containers.sh" -L "${GPU_CSV}" -p "${PREFIX}" -r >/dev/null 2>&1 || true
+    [[ "${KEEP}" == true ]] || "${BASEDIR}/start_gpu_containers.sh" -G "${GPU_CSV}" -p "${PREFIX}" -r >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 echo "[ Info ] GPUs: ${GPU_CSV} (${NUM_GPUS} of ${AVAILABLE_GPUS} detected)"
-"${BASEDIR}/start_gpu_containers.sh" -L "${GPU_CSV}" -p "${PREFIX}" -m "${REPO_ROOT}"
+"${BASEDIR}/start_gpu_containers.sh" -G "${GPU_CSV}" -p "${PREFIX}" -m "${REPO_ROOT}"
 
 PIPELINE=""
 for _ in $(seq 1 "${STREAMS}"); do
