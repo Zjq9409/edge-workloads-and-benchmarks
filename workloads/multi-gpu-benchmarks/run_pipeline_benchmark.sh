@@ -645,56 +645,6 @@ docker run -d \
 
 echo -e "${YELLOW}[INFO]${NC} Container created successfully"
 
-# Optionally install a newer NEO / UMD build (*.deb files in NEO_DRIVER_DIR) inside the container only
-NEO_DRIVER_DIR="${NEO_DRIVER_DIR:-}"
-if [[ -n "${NEO_DRIVER_DIR}" ]]; then
-if [[ ! -d "${NEO_DRIVER_DIR}" ]] || ! compgen -G "${NEO_DRIVER_DIR}/*.deb" >/dev/null; then
-    echo -e "${RED}[ERROR]${NC} NEO driver packages not found in ${NEO_DRIVER_DIR}"
-    exit 1
-fi
-
-echo -e "${YELLOW}[INFO]${NC} Copying NEO build into container..."
-docker cp "${NEO_DRIVER_DIR}" "${CONTAINER_NAME}:/tmp/neo_driver" >/dev/null
-
-echo -e "${YELLOW}[INFO]${NC} Installing NEO / UMD packages in container (dbgsym excluded)..."
-if ! docker exec "${CONTAINER_NAME}" bash -c '
-    cd /tmp/neo_driver || exit 1
-    packages=()
-    for package in *.deb; do
-        [[ -f "${package}" && "${package}" != *dbgsym* ]] && packages+=("${package}")
-    done
-    if [[ ${#packages[@]} -eq 0 ]]; then
-        echo "No runtime NEO .deb packages found" >&2
-        exit 1
-    fi
-    # dpkg may fail only on GSC tooling (libmetee4/intel-gsc/libigsc0); compute path verified below
-    dpkg -i --force-overwrite "${packages[@]}" || \
-        echo "[WARNING] dpkg reported conflicts, verifying compute packages..." >&2
-    for package in intel-opencl-icd libze-intel-gpu1 intel-igc-core-2 intel-igc-opencl-2 libigdgmm12 intel-ocloc; do
-        status=$(dpkg-query -W -f="\${db:Status-Status}" "${package}" 2>/dev/null || true)
-        if [[ "${status}" != installed ]]; then
-            echo "[ERROR] Required compute package ${package} not installed (status: ${status:-missing})" >&2
-            exit 1
-        fi
-    done
-'; then
-    echo -e "${RED}[ERROR]${NC} NEO driver installation failed in container"
-    exit 1
-fi
-
-NEO_VERSION=$(docker exec "${CONTAINER_NAME}" bash -c 'dpkg-query -W -f="${Version}" intel-opencl-icd 2>/dev/null' || true)
-echo -e "${GREEN}[INFO]${NC} NEO driver installed in container (intel-opencl-icd ${NEO_VERSION:-unknown})"
-
-# clinfo reports the UMD actually loaded by the GPU, which dpkg status alone cannot confirm
-CLINFO_DRIVER=$(docker exec "${CONTAINER_NAME}" bash -c \
-    'command -v clinfo >/dev/null 2>&1 && clinfo 2>/dev/null | grep -m1 "Driver Version" | sed "s/.*Driver Version *//"' || true)
-if [[ -n "${CLINFO_DRIVER}" ]]; then
-    echo -e "${GREEN}[INFO]${NC} Active OpenCL driver version: ${CLINFO_DRIVER}"
-else
-    echo -e "${YELLOW}[WARNING]${NC} clinfo unavailable in container, skipping runtime driver verification"
-fi
-fi
-
 # Copy metadata_postprocess.py if it exists and AI is enabled
 if [[ "${ENABLE_AI}" == true ]]; then
     # Check if Python module is already accessible via mounted volume

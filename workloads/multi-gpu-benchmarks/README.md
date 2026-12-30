@@ -113,7 +113,7 @@ Options: `-G` pick GPU indexes such as `1` or `0,2` (default: all detected), `-m
 
 Use `-i 60` or longer: about 6 s of pipeline start-up is not counted, and runs shorter than 90% of `-i` are rejected as "terminated early".
 
-Results are written to `multi_gpu_results_<timestamp>/` (`gpuN/`, `gpuN.log`, `summary.csv`). To install a newer NEO driver build inside the benchmark containers, set `NEO_DRIVER_DIR` to a directory of `.deb` files.
+Results are written to `multi_gpu_results_<timestamp>/` (`gpuN/`, `gpuN.log`, `summary.csv`).
 
 ### Batch Size
 
