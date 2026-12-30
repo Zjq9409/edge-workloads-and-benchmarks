@@ -66,7 +66,7 @@ select_gpus "${GPU_LIST_ARG}" || exit 1
 NUM_GPUS=${#GPU_LIST[@]}
 GPU_CSV="$(IFS=,; echo "${GPU_LIST[*]}")"
 
-RUN_DIR="${REPO_ROOT}/collateral/results/multi-gpu-benchmarks/vision_$(date +%Y%m%d-%H%M%S)"
+RUN_DIR="${REPO_ROOT}/collateral/results/multi-gpu-benchmarks/ai_$(date +%Y%m%d-%H%M%S)"
 mkdir -p "${RUN_DIR}"
 
 cleanup() {

@@ -23,7 +23,7 @@ Benchmarks for systems with multiple Intel Arc GPUs (Arc Pro B-series, Arc A770)
    ```
 5. **AI inference, max throughput** ([details](#multi-gpu-ai-inference-benchmark)):
    ```bash
-   ./run_multi_gpu_vision.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
+   ./run_multi_gpu_ai.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
    ```
 6. **End-to-end media + AI, max streams** ([details](#multi-gpu-pipeline-benchmark)):
    ```bash
@@ -99,13 +99,13 @@ For a single GPU use `-G <index>`, for example `-G 1` for the second GPU.
 
 ## Multi-GPU AI Inference Benchmark
 
-`run_multi_gpu_vision.sh` creates one container per GPU (see above) and runs the OpenVINO `benchmark_app` in each container concurrently, then reports per-GPU and total inference throughput, the median latency and an estimated AI stream density (`-f` target fps, default 25). The default `-e tput` mode uses `benchmark_app -hint throughput`, so the result is the maximum inference throughput of each GPU at the given batch size; the input is random data and only the model runs (no decode, tracking or classification), so it is higher than the end-to-end result. `-e latency` measures single-request latency and is not a throughput maximum. The model is read from the mounted repository, so it must be inside the repository (default: `collateral/models/detection/yolov11n_640x640/INT8/yolo11n.xml` from `make collateral`).
+`run_multi_gpu_ai.sh` creates one container per GPU (see above) and runs the OpenVINO `benchmark_app` in each container concurrently, then reports per-GPU and total inference throughput, the median latency and an estimated AI stream density (`-f` target fps, default 25). The default `-e tput` mode uses `benchmark_app -hint throughput`, so the result is the maximum inference throughput of each GPU at the given batch size; the input is random data and only the model runs (no decode, tracking or classification), so it is higher than the end-to-end result. `-e latency` measures single-request latency and is not a throughput maximum. The model is read from the mounted repository, so it must be inside the repository (default: `collateral/models/detection/yolov11n_640x640/INT8/yolo11n.xml` from `make collateral`).
 
 ```bash
-./run_multi_gpu_vision.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
+./run_multi_gpu_ai.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
 ```
 
-Options: `-G` pick GPU indexes such as `1` or `0,2` (default: all detected), `-m` model `.xml` (relative to `collateral/models` or a path inside the repository), `-b` batch size (default: 4), `-e` `tput` or `latency` (default: `tput`), `-i` duration in seconds (default: 60), `-f` target fps for the density estimate, `-k` keep the containers afterwards. Recommended batch sizes per GPU family are in [Batch Size](#batch-size). Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/vision_<time>/`.
+Options: `-G` pick GPU indexes such as `1` or `0,2` (default: all detected), `-m` model `.xml` (relative to `collateral/models` or a path inside the repository), `-b` batch size (default: 4), `-e` `tput` or `latency` (default: `tput`), `-i` duration in seconds (default: 60), `-f` target fps for the density estimate, `-k` keep the containers afterwards. Recommended batch sizes per GPU family are in [Batch Size](#batch-size). Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/ai_<time>/`.
 
 ## Multi-GPU Pipeline Benchmark
 
@@ -136,7 +136,7 @@ The batch size (`-b`) applies to the AI inference and pipeline benchmarks. Start
 | `start_gpu_containers.sh` | One container per GPU, image chosen per GPU family |
 | `make_720p_media.sh` | Create the 720p 25 fps H.265 test video |
 | `run_multi_gpu_decode.sh` | Concurrent decode on all GPUs, max streams |
-| `run_multi_gpu_vision.sh` | Concurrent OpenVINO `benchmark_app` in one container per GPU |
+| `run_multi_gpu_ai.sh` | Concurrent OpenVINO `benchmark_app` in one container per GPU |
 | `run_multi_gpu_pipeline.sh` | Concurrent end-to-end pipeline on all GPUs |
 | `run_pipeline_benchmark.sh` | Single-GPU pipeline benchmark used by the wrapper; reference below |
 | `metadata_postprocess.py` | Default `gvapython` module |
