@@ -40,8 +40,8 @@ else
 fi
 [[ -n "${IMAGE_OVERRIDE}" ]] && IMAGE="${IMAGE_OVERRIDE}"
 MOUNT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
-# REUSE_CONTAINER: run in an existing container; CONTAINER_NAME_OVERRIDE/KEEP_CONTAINER: name and keep the container
-CONTAINER_NAME="${REUSE_CONTAINER:-${CONTAINER_NAME_OVERRIDE:-benchmark_$$}}"
+# CONTAINER_NAME_OVERRIDE and KEEP_CONTAINER=1 name and keep the container
+CONTAINER_NAME="${CONTAINER_NAME_OVERRIDE:-benchmark_$$}"
 DURATION=120
 TARGET_FPS=25
 NUM_STREAMS=1
@@ -621,7 +621,7 @@ cleanup() {
         wait "${MONITOR_PID}" 2>/dev/null || true
     fi
     
-    [[ -n "${REUSE_CONTAINER:-}" || "${KEEP_CONTAINER:-0}" == "1" ]] && return 0
+    [[ "${KEEP_CONTAINER:-0}" == "1" ]] && return 0
     if docker ps -q -f name="${CONTAINER_NAME}" 2>/dev/null; then
         echo -e "${YELLOW}[INFO]${NC} Stopping container..."
         docker stop -t 2 "${CONTAINER_NAME}" >/dev/null 2>&1 || true
@@ -636,24 +636,18 @@ trap cleanup EXIT INT TERM
 # The container only has this GPU's card and render node, so OpenVINO sees it as GPU.0
 PIPELINE_DEVICE="GPU.0"
 
-if [[ -n "${REUSE_CONTAINER:-}" ]]; then
-    [[ "$(docker inspect -f '{{.State.Running}}' "${CONTAINER_NAME}" 2>/dev/null)" == "true" ]] \
-        || { echo -e "${RED}[ERROR]${NC} Container ${CONTAINER_NAME} is not running"; exit 1; }
-    echo -e "${YELLOW}[INFO]${NC} Using existing container: ${CONTAINER_NAME}"
-else
-    echo -e "${YELLOW}[INFO]${NC} Creating container: ${CONTAINER_NAME}"
-    [[ -n "${CONTAINER_NAME_OVERRIDE:-}" ]] && docker rm -f "${CONTAINER_NAME}" >/dev/null 2>&1
-    docker run -d \
-        --name "${CONTAINER_NAME}" \
-        --device="${CARD_DEV}" \
-        --device="${RENDER_DEV}" \
-        --net=host \
-        -v "${MOUNT_DIR}":/home/dlstreamer/work \
-        -e PYTHONPATH="/opt/intel/dlstreamer/gstreamer/lib/python3/dist-packages:/opt/intel/dlstreamer/python" \
-        -u root \
-        "${IMAGE}" tail -f /dev/null >/dev/null
-    echo -e "${YELLOW}[INFO]${NC} Container created successfully"
-fi
+echo -e "${YELLOW}[INFO]${NC} Creating container: ${CONTAINER_NAME}"
+[[ -n "${CONTAINER_NAME_OVERRIDE:-}" ]] && docker rm -f "${CONTAINER_NAME}" >/dev/null 2>&1
+docker run -d \
+    --name "${CONTAINER_NAME}" \
+    --device="${CARD_DEV}" \
+    --device="${RENDER_DEV}" \
+    --net=host \
+    -v "${MOUNT_DIR}":/home/dlstreamer/work \
+    -e PYTHONPATH="/opt/intel/dlstreamer/gstreamer/lib/python3/dist-packages:/opt/intel/dlstreamer/python" \
+    -u root \
+    "${IMAGE}" tail -f /dev/null >/dev/null
+echo -e "${YELLOW}[INFO]${NC} Container created successfully"
 
 # Copy metadata_postprocess.py if it exists and AI is enabled
 if [[ "${ENABLE_AI}" == true ]]; then

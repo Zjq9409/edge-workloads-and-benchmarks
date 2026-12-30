@@ -16,12 +16,11 @@ DURATION=60
 MODE="throughput"
 TARGET_FPS=25
 KEEP=false
-USE_EXISTING=false
 GPU_LIST_ARG=""
 
 usage() {
     cat <<USAGE
-Usage: $0 [-G <gpu_list>] [-m <model.xml>] [-b <batch>] [-e <tput|latency>] [-i <seconds>] [-f <target_fps>] [-k] [-u] [-c <prefix>]
+Usage: $0 [-G <gpu_list>] [-m <model.xml>] [-b <batch>] [-e <tput|latency>] [-i <seconds>] [-f <target_fps>] [-k]
 
   -G  Comma separated GPU indexes to use, e.g. 1 or 0,2 (default: all; GPU.N is the Nth render node)
   -m  Model .xml, relative to collateral/models or a path inside this repository (default: ${MODEL})
@@ -30,12 +29,10 @@ Usage: $0 [-G <gpu_list>] [-m <model.xml>] [-b <batch>] [-e <tput|latency>] [-i 
   -i  Duration in seconds (default: ${DURATION})
   -f  Per-stream target fps for the stream density estimate (default: ${TARGET_FPS})
   -k  Keep the containers after the run
-  -u  Use existing running containers <prefix><N>; they are not created or removed
-  -c  Container name prefix (default: ${PREFIX})
 USAGE
 }
 
-while getopts "G:m:b:e:i:f:kuc:h" opt; do
+while getopts "G:m:b:e:i:f:kh" opt; do
     case "${opt}" in
         G) GPU_LIST_ARG="${OPTARG}" ;;
         m) MODEL="${OPTARG}" ;;
@@ -45,8 +42,6 @@ while getopts "G:m:b:e:i:f:kuc:h" opt; do
         i) DURATION="${OPTARG}" ;;
         f) TARGET_FPS="${OPTARG}" ;;
         k) KEEP=true ;;
-        u) USE_EXISTING=true ;;
-        c) PREFIX="${OPTARG}" ;;
         h) usage; exit 0 ;;
         *) usage; exit 1 ;;
     esac
@@ -75,16 +70,12 @@ RUN_DIR="${REPO_ROOT}/collateral/results/multi-gpu-benchmarks/vision_$(date +%Y%
 mkdir -p "${RUN_DIR}"
 
 cleanup() {
-    [[ "${KEEP}" == true || "${USE_EXISTING}" == true ]] || "${BASEDIR}/start_gpu_containers.sh" -G "${GPU_CSV}" -p "${PREFIX}" -r >/dev/null 2>&1 || true
+    [[ "${KEEP}" == true ]] || "${BASEDIR}/start_gpu_containers.sh" -G "${GPU_CSV}" -p "${PREFIX}" -r >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 echo "[ Info ] GPUs: ${GPU_CSV} (${NUM_GPUS} of ${AVAILABLE_GPUS} detected)"
-if [[ "${USE_EXISTING}" == true ]]; then
-    require_containers "${PREFIX}" || exit 1
-else
-    "${BASEDIR}/start_gpu_containers.sh" -G "${GPU_CSV}" -p "${PREFIX}" -m "${REPO_ROOT}"
-fi
+"${BASEDIR}/start_gpu_containers.sh" -G "${GPU_CSV}" -p "${PREFIX}" -m "${REPO_ROOT}"
 
 echo "[ Info ] Model: ${MODEL} | Batch: ${BATCH} | Mode: ${MODE} | Duration: ${DURATION}s"
 PIDS=()

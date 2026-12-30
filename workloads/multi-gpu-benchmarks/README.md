@@ -30,7 +30,7 @@ Benchmarks for systems with multiple Intel Arc GPUs (Arc Pro B-series, Arc A770)
    ./run_multi_gpu_pipeline.sh -n 32 -P 4 -b 4 -a -int8 -i 120
    ```
 
-The scripts create and remove their own containers, one per GPU; use `-k` to keep them or `-u` to use your own ([details](#one-container-per-gpu)).
+The scripts create and remove their own containers, one per GPU; use `-k` to keep them ([details](#one-container-per-gpu)).
 
 Common options: `-G <list>` use specific GPUs (e.g. `-G 1`; default: all), `-T` auto-tune the maximum streams (pipeline), `-M` enable GPU monitoring (requires sudo), `IMAGE=<image>` override the container image.
 
@@ -81,16 +81,9 @@ The card number for each render node can differ per system; check `ls /sys/class
 
 Do not rename the device nodes (for example `--device=/dev/dri/renderD129:/dev/dri/renderD128`): VA-API fails for the renamed node on the second and later GPUs, and decoding silently falls back to the CPU.
 
-### Keep or use your own containers
+### Keep the containers
 
-The decode, AI inference and pipeline scripts create and remove their own containers, named `<prefix><N>` (default prefix `edge-workloads-benchmarks-GPU`). Use `-k` to keep them after the run, `-u` to run in containers you created yourself (they are not created, replaced or removed), and `-c <prefix>` to change the name prefix.
-
-```bash
-./run_multi_gpu_decode.sh -k -n 8 -i 120            # keep the containers
-./run_multi_gpu_decode.sh -u -c mygpu -n 8 -i 120   # use mygpu0, mygpu1, ...
-```
-
-A container used with `-u` must be running, be named `<prefix><N>` for GPU N, have the repository mounted at `/home/dlstreamer/work`, and contain only the card and render node of its GPU (same names as on the host, as in the manual command above).
+The decode, AI inference and pipeline scripts create and remove their own containers, named `edge-workloads-benchmarks-GPU<N>`. Add `-k` to keep them after the run, for example to debug with `docker exec -it edge-workloads-benchmarks-GPU1 bash`; remove them with `./start_gpu_containers.sh -r`.
 
 ## Multi-GPU Decode Benchmark
 
@@ -100,7 +93,7 @@ A container used with `-u` must be running, be named `<prefix><N>` for GPU N, ha
 ./run_multi_gpu_decode.sh -n 8 -i 120
 ```
 
-Options: `-G` pick GPU indexes such as `1` or `0,2` (default: all detected), `-f` per-stream target fps for the max-stream estimate (default: 25), `-m` media file under `collateral/media/<codec>/` (default: `bears_720p25.h265`), `-n` streams per GPU, `-i` duration in seconds, `-k` keep the containers afterwards, `-u` use existing containers and `-c` their name prefix. Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/`.
+Options: `-G` pick GPU indexes such as `1` or `0,2` (default: all detected), `-f` per-stream target fps for the max-stream estimate (default: 25), `-m` media file under `collateral/media/<codec>/` (default: `bears_720p25.h265`), `-n` streams per GPU, `-i` duration in seconds, `-k` keep the containers afterwards. Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/`.
 
 For a single GPU use `-G <index>`, for example `-G 1` for the second GPU.
 
@@ -112,11 +105,11 @@ For a single GPU use `-G <index>`, for example `-G 1` for the second GPU.
 ./run_multi_gpu_vision.sh -m detection/yolov11n_640x640/INT8/yolo11n.xml -b 4 -i 60
 ```
 
-Options: `-G` pick GPU indexes such as `1` or `0,2` (default: all detected), `-m` model `.xml` (relative to `collateral/models` or a path inside the repository), `-b` batch size (default: 4), `-e` `tput` or `latency` (default: `tput`), `-i` duration in seconds (default: 60), `-f` target fps for the density estimate, `-k` keep the containers afterwards, `-u` use existing containers, `-c` their name prefix. Recommended batch sizes per GPU family are in [Batch Size](#batch-size). Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/vision_<time>/`.
+Options: `-G` pick GPU indexes such as `1` or `0,2` (default: all detected), `-m` model `.xml` (relative to `collateral/models` or a path inside the repository), `-b` batch size (default: 4), `-e` `tput` or `latency` (default: `tput`), `-i` duration in seconds (default: 60), `-f` target fps for the density estimate, `-k` keep the containers afterwards. Recommended batch sizes per GPU family are in [Batch Size](#batch-size). Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/vision_<time>/`.
 
 ## Multi-GPU Pipeline Benchmark
 
-`run_multi_gpu_pipeline.sh` runs `run_pipeline_benchmark.sh` on every detected GPU concurrently (`-d GPU.0`, `-d GPU.1`, ...) and reports per-GPU and total throughput. Use `-G <list>` for specific GPUs (default: all detected), `-k` to keep the containers, `-u` to use existing ones and `-c` for their name prefix. All other options are passed through; do not pass `-d` or `-g`.
+`run_multi_gpu_pipeline.sh` runs `run_pipeline_benchmark.sh` on every detected GPU concurrently (`-d GPU.0`, `-d GPU.1`, ...) and reports per-GPU and total throughput. Use `-G <list>` for specific GPUs (default: all detected), `-k` to keep the containers. All other options are passed through; do not pass `-d` or `-g`.
 
 ```bash
 ./run_multi_gpu_pipeline.sh -n 32 -P 4 -b 4 -a -int8 -i 120

@@ -6,7 +6,7 @@
 # per-GPU and total throughput. -G <list> picks GPU indexes
 # (e.g. 1 or 0,2); default: all. Other arguments are passed through to run_pipeline_benchmark.sh,
 # except -d/-g which are set per GPU. -k keeps the containers (named
-# <prefix><N>), -u runs in existing containers <prefix><N>, -c sets the prefix.
+# edge-workloads-benchmarks-GPU<N>).
 #
 # Example: ./run_multi_gpu_pipeline.sh -G 0,1 -n 32 -P 4 -b 4 -a -int8 -i 120
 
@@ -18,15 +18,12 @@ START_DELAY=5   # Stagger starts so the shared MQTT broker is created once
 GPU_LIST_ARG=""
 PREFIX="edge-workloads-benchmarks-GPU"
 KEEP=false
-USE_EXISTING=false
 
 ARGS=()
 while (( $# > 0 )); do
     case "$1" in
         -G) GPU_LIST_ARG="${2:-}"; shift 2 ;;
-        -u) USE_EXISTING=true; shift ;;
         -k) KEEP=true; shift ;;
-        -c) PREFIX="${2:-}"; shift 2 ;;
         -d|-g) echo "[ERROR] $1 is set per GPU by this script; remove it"; exit 1 ;;
         *) ARGS+=("$1"); shift ;;
     esac
@@ -35,7 +32,6 @@ source "${BASEDIR}/gpu_select.sh"
 select_gpus "${GPU_LIST_ARG}" || exit 1
 NUM_GPUS=${#GPU_LIST[@]}
 GPU_CSV="$(IFS=,; echo "${GPU_LIST[*]}")"
-[[ "${USE_EXISTING}" == true ]] && { require_containers "${PREFIX}" || exit 1; }
 
 RUN_DIR="${BASEDIR}/multi_gpu_results_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "${RUN_DIR}"
@@ -47,11 +43,7 @@ PIDS=()
 STARTED=0
 for i in "${GPU_LIST[@]}"; do
     CONTAINER_ENV=()
-    if [[ "${USE_EXISTING}" == true ]]; then
-        CONTAINER_ENV=(REUSE_CONTAINER="${PREFIX}${i}")
-    elif [[ "${KEEP}" == true ]]; then
-        CONTAINER_ENV=(CONTAINER_NAME_OVERRIDE="${PREFIX}${i}" KEEP_CONTAINER=1)
-    fi
+    [[ "${KEEP}" == true ]] && CONTAINER_ENV=(CONTAINER_NAME_OVERRIDE="${PREFIX}${i}" KEEP_CONTAINER=1)
     env "${CONTAINER_ENV[@]}" SKIP_CONTAINER_CLEANUP=1 RESULTS_DIR_OVERRIDE="${RUN_DIR}/gpu${i}" \
         ./run_pipeline_benchmark.sh "${ARGS[@]}" -d "GPU.${i}" > "${RUN_DIR}/gpu${i}.log" 2>&1 &
     PIDS+=($!)
