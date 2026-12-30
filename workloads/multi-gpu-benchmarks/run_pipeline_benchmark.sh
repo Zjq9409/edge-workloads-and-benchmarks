@@ -40,7 +40,8 @@ else
 fi
 [[ -n "${IMAGE_OVERRIDE}" ]] && IMAGE="${IMAGE_OVERRIDE}"
 MOUNT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
-CONTAINER_NAME="benchmark_$$"
+# REUSE_CONTAINER: run in an existing container; CONTAINER_NAME_OVERRIDE/KEEP_CONTAINER: name and keep the container
+CONTAINER_NAME="${REUSE_CONTAINER:-${CONTAINER_NAME_OVERRIDE:-benchmark_$$}}"
 DURATION=120
 TARGET_FPS=25
 NUM_STREAMS=1
@@ -620,6 +621,7 @@ cleanup() {
         wait "${MONITOR_PID}" 2>/dev/null || true
     fi
     
+    [[ -n "${REUSE_CONTAINER:-}" || "${KEEP_CONTAINER:-0}" == "1" ]] && return 0
     if docker ps -q -f name="${CONTAINER_NAME}" 2>/dev/null; then
         echo -e "${YELLOW}[INFO]${NC} Stopping container..."
         docker stop -t 2 "${CONTAINER_NAME}" >/dev/null 2>&1 || true
@@ -631,19 +633,27 @@ cleanup() {
 
 trap cleanup EXIT INT TERM
 
-# Start container
-echo -e "${YELLOW}[INFO]${NC} Creating container: ${CONTAINER_NAME}"
-docker run -d \
-    --name "${CONTAINER_NAME}" \
-    --device="${CARD_DEV}" \
-    --device="${RENDER_DEV}" \
-    --net=host \
-    -v "${MOUNT_DIR}":/home/dlstreamer/work \
-    -e PYTHONPATH="/opt/intel/dlstreamer/gstreamer/lib/python3/dist-packages:/opt/intel/dlstreamer/python" \
-    -u root \
-    "${IMAGE}" tail -f /dev/null >/dev/null
+# The container only has this GPU's card and render node, so OpenVINO sees it as GPU.0
+PIPELINE_DEVICE="GPU.0"
 
-echo -e "${YELLOW}[INFO]${NC} Container created successfully"
+if [[ -n "${REUSE_CONTAINER:-}" ]]; then
+    [[ "$(docker inspect -f '{{.State.Running}}' "${CONTAINER_NAME}" 2>/dev/null)" == "true" ]] \
+        || { echo -e "${RED}[ERROR]${NC} Container ${CONTAINER_NAME} is not running"; exit 1; }
+    echo -e "${YELLOW}[INFO]${NC} Using existing container: ${CONTAINER_NAME}"
+else
+    echo -e "${YELLOW}[INFO]${NC} Creating container: ${CONTAINER_NAME}"
+    [[ -n "${CONTAINER_NAME_OVERRIDE:-}" ]] && docker rm -f "${CONTAINER_NAME}" >/dev/null 2>&1
+    docker run -d \
+        --name "${CONTAINER_NAME}" \
+        --device="${CARD_DEV}" \
+        --device="${RENDER_DEV}" \
+        --net=host \
+        -v "${MOUNT_DIR}":/home/dlstreamer/work \
+        -e PYTHONPATH="/opt/intel/dlstreamer/gstreamer/lib/python3/dist-packages:/opt/intel/dlstreamer/python" \
+        -u root \
+        "${IMAGE}" tail -f /dev/null >/dev/null
+    echo -e "${YELLOW}[INFO]${NC} Container created successfully"
+fi
 
 # Copy metadata_postprocess.py if it exists and AI is enabled
 if [[ "${ENABLE_AI}" == true ]]; then
@@ -767,7 +777,7 @@ echo ""
 # Choose between decode-only or full AI pipeline
 if [[ "${ENABLE_AI}" == true ]]; then
     # Full AI pipeline with detection, tracking, metadata processing, and MQTT publishing
-    AI_PIPELINE="gvadetect model=${MODEL_PATH} device=${DEVICE} pre-process-backend=vaapi-surface-sharing model-instance-id=inf0 batch-size=${BATCH_SIZE} ! gvatrack tracking-type=zero-term-imageless ! gvametaconvert add-empty-results=true json-indent=-1 timestamp-utc=true timestamp-microseconds=true ! gvapython module=${PYTHON_MODULE} ! queue ! gvametapublish method=mqtt address=${MQTT_ADDRESS} topic=dlstreamer async-handling=true"
+    AI_PIPELINE="gvadetect model=${MODEL_PATH} device=${PIPELINE_DEVICE} pre-process-backend=vaapi-surface-sharing model-instance-id=inf0 batch-size=${BATCH_SIZE} ! gvatrack tracking-type=zero-term-imageless ! gvametaconvert add-empty-results=true json-indent=-1 timestamp-utc=true timestamp-microseconds=true ! gvapython module=${PYTHON_MODULE} ! queue ! gvametapublish method=mqtt address=${MQTT_ADDRESS} topic=dlstreamer async-handling=true"
     
     PIPELINE="multifilesrc location=${VIDEO_FILE} loop=true ! h265parse ! vah265dec ! vapostproc ! \"video/x-raw(memory:VAMemory)\" ! ${AI_PIPELINE} ! gvafpscounter starting-frame=100 ! fakesink sync=false async=false"
 else

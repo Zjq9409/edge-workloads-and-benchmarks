@@ -2,8 +2,10 @@
 # SPDX-FileCopyrightText: (C) 2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
-# Start one DL Streamer container per GPU. Inside every container the GPU is
-# exposed as card0/renderD128, so each container sees exactly one GPU ("GPU.0").
+# Start one DL Streamer container per GPU. Each container only gets the card and
+# render node of its GPU (same names as on the host), so it sees exactly one GPU
+# ("GPU.0" for OpenVINO). Do not rename the nodes (e.g. renderD129 to renderD128):
+# VA-API fails for the renamed node and decoding silently falls back to the CPU.
 
 set -euo pipefail
 
@@ -68,10 +70,10 @@ for i in "${GPU_LIST[@]}"; do
     docker rm -f "${NAME}" >/dev/null 2>&1 || true
     IMG="${IMAGE:-$(image_for_render "${RENDER}")}"
     docker run -idt --name "${NAME}" \
-        --device="/dev/dri/${CARD}:/dev/dri/card0" \
-        --device="${RENDER}:/dev/dri/renderD128" \
+        --device="/dev/dri/${CARD}" \
+        --device="${RENDER}" \
         --net=host -u root \
         -v "${MOUNT_DIR}":/home/dlstreamer/work \
         "${IMG}" /bin/bash >/dev/null
-    echo "Started ${NAME} (${IMG}): ${CARD} + $(basename "${RENDER}") -> card0 + renderD128"
+    echo "Started ${NAME} (${IMG}): ${CARD} + $(basename "${RENDER}")"
 done

@@ -14,12 +14,13 @@ MEDIA="bears_720p25.h265"
 STREAMS=8
 DURATION=60
 KEEP=false
+USE_EXISTING=false
 GPU_LIST_ARG=""
 TARGET_FPS=25
 
 usage() {
     cat <<USAGE
-Usage: $0 [-G <gpu_list>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k]
+Usage: $0 [-G <gpu_list>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_gpu>] [-i <seconds>] [-k] [-u] [-c <prefix>]
 
   -G  Comma separated GPU indexes to use, e.g. 1 or 0,2 (default: all; GPU.N is the Nth render node)
   -f  Per-stream target fps for the stream density estimate (default: 25)
@@ -27,10 +28,12 @@ Usage: $0 [-G <gpu_list>] [-f <target_fps>] [-m <media_file>] [-n <streams_per_g
   -n  Decode streams per GPU (default: ${STREAMS})
   -i  Duration in seconds (default: ${DURATION})
   -k  Keep the containers after the run
+  -u  Use existing running containers <prefix><N>; they are not created or removed
+  -c  Container name prefix (default: ${PREFIX})
 USAGE
 }
 
-while getopts "G:f:m:n:i:kh" opt; do
+while getopts "G:f:m:n:i:kuc:h" opt; do
     case "${opt}" in
         G) GPU_LIST_ARG="${OPTARG}" ;;
         f) TARGET_FPS="${OPTARG}" ;;
@@ -38,6 +41,8 @@ while getopts "G:f:m:n:i:kh" opt; do
         n) STREAMS="${OPTARG}" ;;
         i) DURATION="${OPTARG}" ;;
         k) KEEP=true ;;
+        u) USE_EXISTING=true ;;
+        c) PREFIX="${OPTARG}" ;;
         h) usage; exit 0 ;;
         *) usage; exit 1 ;;
     esac
@@ -64,12 +69,16 @@ RESULTS_DIR="${REPO_ROOT}/collateral/results/multi-gpu-benchmarks/decode_${TIMES
 mkdir -p "${RESULTS_DIR}"
 
 cleanup() {
-    [[ "${KEEP}" == true ]] || "${BASEDIR}/start_gpu_containers.sh" -G "${GPU_CSV}" -p "${PREFIX}" -r >/dev/null 2>&1 || true
+    [[ "${KEEP}" == true || "${USE_EXISTING}" == true ]] || "${BASEDIR}/start_gpu_containers.sh" -G "${GPU_CSV}" -p "${PREFIX}" -r >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 echo "[ Info ] GPUs: ${GPU_CSV} (${NUM_GPUS} of ${AVAILABLE_GPUS} detected)"
-"${BASEDIR}/start_gpu_containers.sh" -G "${GPU_CSV}" -p "${PREFIX}" -m "${REPO_ROOT}"
+if [[ "${USE_EXISTING}" == true ]]; then
+    require_containers "${PREFIX}" || exit 1
+else
+    "${BASEDIR}/start_gpu_containers.sh" -G "${GPU_CSV}" -p "${PREFIX}" -m "${REPO_ROOT}"
+fi
 
 PIPELINE=""
 for _ in $(seq 1 "${STREAMS}"); do
